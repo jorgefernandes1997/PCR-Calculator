@@ -38,7 +38,6 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     html { scroll-behavior: smooth; }
 
     body {
@@ -90,7 +89,7 @@
     /* Enzyme Selector Strip */
     .enzyme-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
       gap: 0.6rem;
       margin-bottom: 1.3rem;
     }
@@ -391,7 +390,6 @@
       .header-actions { width: 100%; }
       .header-actions .btn { flex: 1; text-align: center; padding: 0.5rem 0.5rem; font-size: 0.8rem; }
 
-      /* Compact 2-column enzyme grid on phones */
       .enzyme-grid {
         grid-template-columns: repeat(2, 1fr);
         gap: 0.45rem;
@@ -401,7 +399,6 @@
       .enzyme-name { font-size: 0.8rem; }
       .enzyme-vendor { display: none; }
 
-      /* Prevent iOS Safari input auto-zoom */
       input[type="number"], select {
         font-size: 16px;
         padding: 0.55rem 0.65rem;
@@ -635,6 +632,46 @@
         ]
       },
       {
+        id: "dreamtaq",
+        name: "DreamTaq™",
+        vendor: "Thermo Scientific",
+        badge: "10× or 2× Mix",
+        defaultPrimerFinal: 0.5,
+        primerRange: "0.1–1.0 µM",
+        buildComponents(v, state) {
+          if (state.dreamtaqFormat === "2x") {
+            return [
+              { name: "DreamTaq™ PCR Master Mix (2× Green/Colorless)", single: v * 0.5, final: "1× (2.0 mM Mg²⁺)" }
+            ];
+          }
+          const dntpFraction = state.dreamtaqDntpStock === 2 ? 0.1 : 0.02;
+          return [
+            { name: "10× DreamTaq™ Buffer (or Green, 20 mM Mg²⁺)", single: v * 0.1, final: "1× (2.0 mM Mg²⁺)" },
+            { name: `dNTP Mix (${state.dreamtaqDntpStock} mM each)`, single: v * dntpFraction, final: "200 µM each" },
+            { name: "DreamTaq™ DNA Polymerase (5 U/µL)", single: v * 0.005, final: `${(v * 0.025).toFixed(2)} U` }
+          ];
+        },
+        getCycling(bp, ta, cycles) {
+          const kb = Math.ceil(bp / 1000);
+          const extStr = bp <= 2000 ? "1 min" : `${kb} min`;
+          const annTemp = ta ? `${ta} °C` : "Tm − 5 °C (45–68 °C)";
+          return [
+            { step: "Initial Denaturation", temp: "95 °C", time: "1–3 min", cycles: "1" },
+            { step: "Denaturation", temp: "95 °C", time: "30 s", cycles: `${cycles}×`, group: true },
+            { step: "Annealing", temp: annTemp, time: "30 s", cycles: `${cycles}×`, group: true },
+            { step: "Extension (1 min ≤2 kb)", temp: "72 °C", time: extStr, cycles: `${cycles}×`, group: true },
+            { step: "Final Extension", temp: "72 °C", time: "5–15 min", cycles: "1" },
+            { step: "Hold", temp: "4 °C", time: "∞", cycles: "—" }
+          ];
+        },
+        notes: [
+          "Standard DreamTaq (EP0701 / K1081) is non-hot-start: set up on ice (if using DreamTaq Hot Start, room-temp setup is fine).",
+          "Buffer provides 2.0 mM MgCl₂ final (slightly higher than standard 1.5 mM Taq buffers).",
+          "Thermo recommends 1 min extension for amplicons up to 2 kb, then 1 min/kb above 2 kb. Leaves 3'-A overhangs (TA-cloning compatible).",
+          "Green formats include loading dyes for direct gel electrophoresis; colorless formats need loading dye."
+        ]
+      },
+      {
         id: "mytaq_red",
         name: "MyTaq™ Red Mix",
         vendor: "Meridian / Bioline",
@@ -783,10 +820,50 @@
         ]
       },
       {
+        id: "phusion",
+        name: "Phusion® High-Fidelity",
+        vendor: "NEB (M0530)",
+        badge: "HiFi (NEB)",
+        defaultPrimerFinal: 0.5,
+        primerRange: "0.5 µM std",
+        buildComponents(v, state) {
+          const list = state.phusionFormat === "2x"
+            ? [{ name: "Phusion® High-Fidelity 2× Master Mix (HF/GC)", single: v * 0.5, final: "1× (1.5 mM Mg²⁺)" }]
+            : [
+                { name: "5× Phusion HF or GC Buffer", single: v * 0.2, final: "1× (1.5 mM Mg²⁺)" },
+                { name: "10 mM dNTP Mix", single: v * 0.02, final: "200 µM each" },
+                { name: "Phusion® DNA Polymerase (2 U/µL)", single: v * 0.01, final: `${(v * 0.02).toFixed(2)} U` }
+              ];
+          if (state.phusionDmso) {
+            list.push({ name: "DMSO (100%, optional)", single: v * 0.03, final: "3%" });
+          }
+          return list;
+        },
+        getCycling(bp, ta, cycles) {
+          const kb = Math.max(0.2, bp / 1000);
+          const extMin = Math.ceil(15 * kb);
+          const extMax = Math.ceil(30 * kb);
+          const annTemp = ta ? `${ta} °C` : "Tm + 3 °C (45–72 °C)";
+          return [
+            { step: "Initial Denaturation", temp: "98 °C", time: "30 s", cycles: "1" },
+            { step: "Denaturation", temp: "98 °C", time: "5–10 s", cycles: `${cycles}×`, group: true },
+            { step: "Annealing", temp: annTemp, time: "10–30 s", cycles: `${cycles}×`, group: true },
+            { step: "Extension (15–30 s/kb)", temp: "72 °C", time: formatSecRange(extMin, extMax), cycles: `${cycles}×`, group: true },
+            { step: "Final Extension", temp: "72 °C", time: "5–10 min", cycles: "1" },
+            { step: "Hold", temp: "4–10 °C", time: "∞", cycles: "—" }
+          ];
+        },
+        notes: [
+          "Set up on ice, add Phusion LAST (3'→5' exonuclease chews primers at room temp), and transfer straight to a 98 °C preheated block.",
+          "Annealing differs from Taq: for primers >20 nt, anneal at Tm + 3 °C (use NEB Tm Calculator); use Tm for ≤20 nt; 2-step at 72 °C if Ta ≥ 72 °C.",
+          "Produces blunt-ended products (>50× Taq fidelity; not for TA cloning). Try GC Buffer or 3% DMSO for GC-rich templates."
+        ]
+      },
+      {
         id: "superfi2",
         name: "Platinum™ SuperFi II",
         vendor: "Invitrogen / Thermo",
-        badge: "High-Fidelity",
+        badge: "HiFi (60 °C)",
         defaultPrimerFinal: 0.5,
         primerRange: "0.5 µM std",
         buildComponents(v, state) {
@@ -851,7 +928,7 @@
           ];
         },
         notes: [
-          "High-salt buffer raises optimal annealing temperature—start at 65 °C (or 60–72 °C gradient).",
+          "High-salt buffer raises optimal annealing temperature—start at 65 °C (or ~60 °C if primers run at 55 °C in Taq).",
           "If using the non-HotStart KAPA HiFi PCR Kit, set up on ice and place directly into a preheated block.",
           "For highest fidelity, use ≤ 25 cycles (30–35 if template is limiting). Produces blunt ends."
         ]
@@ -876,7 +953,11 @@
       useQSolution: true,
       qiagenTargetMg: 1.5,
       takaraMode: "3step",
-      superfiFormat: "5x"
+      superfiFormat: "5x",
+      phusionFormat: "5x",
+      phusionDmso: false,
+      dreamtaqFormat: "10x",
+      dreamtaqDntpStock: 10
     };
 
     function formatSec(sec) {
@@ -981,6 +1062,64 @@
             calculate();
           });
         });
+      } else if (state.enzymeId === "phusion") {
+        box.innerHTML = `
+          <div class="field" style="margin-top:0.9rem; padding-top:0.85rem; border-top:1px solid var(--border);">
+            <label>Kit Format</label>
+            <div class="seg-group" style="margin-bottom:0.55rem;">
+              <button type="button" class="seg-btn ${state.phusionFormat === "5x" ? "active" : ""}" data-pf="5x">5× Buffer + Pol</button>
+              <button type="button" class="seg-btn ${state.phusionFormat === "2x" ? "active" : ""}" data-pf="2x">2× Master Mix</button>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="phusionDmsoCheck" ${state.phusionDmso ? "checked" : ""} />
+              <span>Add 3% DMSO (for GC-rich templates)</span>
+            </label>
+          </div>
+        `;
+        box.querySelectorAll("[data-pf]").forEach(b => {
+          b.addEventListener("click", () => {
+            state.phusionFormat = b.dataset.pf;
+            renderEnzymeOptions();
+            calculate();
+          });
+        });
+        document.getElementById("phusionDmsoCheck").addEventListener("change", (ev) => {
+          state.phusionDmso = ev.target.checked;
+          calculate();
+        });
+      } else if (state.enzymeId === "dreamtaq") {
+        const dntpBlock = state.dreamtaqFormat === "10x" ? `
+          <div style="margin-top:0.65rem;">
+            <label>dNTP Stock Concentration</label>
+            <div class="seg-group">
+              <button type="button" class="seg-btn ${state.dreamtaqDntpStock === 10 ? "active" : ""}" data-dntp="10">10 mM (std)</button>
+              <button type="button" class="seg-btn ${state.dreamtaqDntpStock === 2 ? "active" : ""}" data-dntp="2">2 mM (#R0241)</button>
+            </div>
+          </div>` : "";
+        box.innerHTML = `
+          <div class="field" style="margin-top:0.9rem; padding-top:0.85rem; border-top:1px solid var(--border);">
+            <label>Kit Format</label>
+            <div class="seg-group">
+              <button type="button" class="seg-btn ${state.dreamtaqFormat === "10x" ? "active" : ""}" data-df="10x">10× Buffer + Pol</button>
+              <button type="button" class="seg-btn ${state.dreamtaqFormat === "2x" ? "active" : ""}" data-df="2x">2× Master Mix</button>
+            </div>
+            ${dntpBlock}
+          </div>
+        `;
+        box.querySelectorAll("[data-df]").forEach(b => {
+          b.addEventListener("click", () => {
+            state.dreamtaqFormat = b.dataset.df;
+            renderEnzymeOptions();
+            calculate();
+          });
+        });
+        box.querySelectorAll("[data-dntp]").forEach(b => {
+          b.addEventListener("click", () => {
+            state.dreamtaqDntpStock = parseInt(b.dataset.dntp, 10);
+            renderEnzymeOptions();
+            calculate();
+          });
+        });
       }
     }
 
@@ -1062,7 +1201,7 @@
       }
       const tinyItems = allMixItems.filter(it => it.single > 0 && (it.single * totalRxns) < 0.5);
       if (tinyItems.length > 0) {
-        alertsBox.innerHTML += `<div class="alert warn">Small pipetting volume (&lt; 0.5 µL in Master Mix) for: ${tinyItems.map(i => i.name).join(", ")}. Consider more reactions or diluting stock.</div>`;
+        alertsBox.innerHTML += `<div class="alert warn">Small pipetting volume (&lt; 0.5 µL in Master Mix) for: ${tinyItems.map(i => i.name).join(", ")}. Consider more reactions or diluting enzyme in 1× buffer.</div>`;
       }
 
       const tbody = document.getElementById("mixTableBody");
