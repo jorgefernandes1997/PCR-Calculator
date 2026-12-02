@@ -243,7 +243,7 @@
       font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
-      padding: 0.4rem 0;
+      padding: 0.35rem 0;
     }
     .checkbox-row input { width: 18px; height: 18px; accent-color: var(--accent); }
 
@@ -898,39 +898,68 @@
         ]
       },
       {
-        id: "kapahifi",
-        name: "KAPA HiFi PCR Kit",
+        id: "kapa2g",
+        name: "KAPA2G (Fast / Robust)",
         vendor: "Roche / KAPA",
-        badge: "HiFi Kit",
-        defaultPrimerFinal: 0.3,
-        primerRange: "0.3 µM std",
-        buildComponents(v) {
-          return [
-            { name: "5× KAPA HiFi Buffer (Fidelity/GC)", single: v * 0.2, final: "1×" },
-            { name: "10 mM KAPA dNTP Mix", single: v * 0.03, final: "300 µM each" },
-            { name: "KAPA HiFi Polymerase (1 U/µL)", single: v * 0.02, final: `${(v * 0.02).toFixed(2)} U` }
-          ];
+        badge: "Fast / Robust Taq",
+        defaultPrimerFinal: 0.5,
+        primerRange: "0.1–0.5 µM",
+        buildComponents(v, state) {
+          const isRobust = state.kapa2gVariant === "robust";
+          const list = [];
+          if (state.kapa2gFormat === "2x") {
+            list.push({
+              name: isRobust ? "2× KAPA2G Robust (HotStart) ReadyMix" : "2× KAPA2G Fast (HotStart) ReadyMix",
+              single: v * 0.5,
+              final: isRobust ? "1× (2.0 mM Mg²⁺)" : "1× (1.5 mM Mg²⁺)"
+            });
+          } else {
+            list.push({
+              name: isRobust ? "5× KAPA2G Buffer A / B / GC" : "5× KAPA2G Buffer A (or M)",
+              single: v * 0.2,
+              final: "1× (1.5 mM Mg²⁺)"
+            });
+            if (isRobust && state.kapa2gEnhancer) {
+              list.push({ name: "5× KAPA Enhancer 1", single: v * 0.2, final: "1×" });
+            }
+            list.push({ name: "10 mM KAPA dNTP Mix", single: v * 0.02, final: "200 µM each" });
+            list.push({
+              name: isRobust ? "KAPA2G Robust Polymerase (5 U/µL)" : "KAPA2G Fast Polymerase (5 U/µL)",
+              single: v * 0.004,
+              final: `${(v * 0.02).toFixed(2)} U`
+            });
+          }
+          if (state.kapa2gDmso) {
+            list.push({ name: "100% DMSO (GC-rich >65%)", single: v * 0.05, final: "5%" });
+          }
+          return list;
         },
-        getCycling(bp, ta, cycles) {
+        getCycling(bp, ta, cycles, state) {
           const kb = bp / 1000;
-          const extMinS = kb <= 1 ? 15 : Math.ceil(30 * kb);
-          const extMaxS = kb <= 1 ? 15 : Math.ceil(60 * kb);
-          const extStr = extMinS === extMaxS ? formatSec(extMinS) : `${formatSec(extMinS)}–${formatSec(extMaxS)}`;
-          const finalExt = formatSec(Math.max(60, Math.min(300, Math.ceil(60 * kb))));
-          const annTemp = ta ? `${ta} °C` : "65 °C (60–72 °C)";
+          const isRobust = state.kapa2gVariant === "robust";
+          let extStr, extLabel;
+          if (isRobust) {
+            extLabel = "Extension (15–60 s/kb)";
+            extStr = bp <= 1000 ? "15 s" : formatSecRange(Math.ceil(15 * kb), Math.ceil(60 * kb));
+          } else {
+            extLabel = bp < 1000 ? "Extension (<1 kb)" : "Extension (15 s/kb)";
+            extStr = bp < 1000 ? "1 s (or 15 s crude)" : formatSec(Math.ceil(15 * kb));
+          }
+          const finalExt = formatSec(Math.max(60, Math.ceil(60 * kb)));
+          const annTemp = ta ? `${ta} °C` : (isRobust ? "55–65 °C" : "60 °C (55–65 °C)");
           return [
-            { step: "Initial Denaturation", temp: "95 °C", time: "3 min", cycles: "1" },
-            { step: "Denaturation", temp: "98 °C", time: "20 s", cycles: `${cycles}×`, group: true },
+            { step: "Initial Denaturation", temp: "95 °C", time: "3 min (5 min GC)", cycles: "1" },
+            { step: "Denaturation", temp: "95 °C", time: "15 s", cycles: `${cycles}×`, group: true },
             { step: "Annealing", temp: annTemp, time: "15 s", cycles: `${cycles}×`, group: true },
-            { step: "Extension (15–60 s/kb)", temp: "72 °C", time: extStr, cycles: `${cycles}×`, group: true },
+            { step: extLabel, temp: "72 °C", time: extStr, cycles: `${cycles}×`, group: true },
             { step: "Final Ext. (1 min/kb)", temp: "72 °C", time: finalExt, cycles: "1" },
             { step: "Hold", temp: "4 °C", time: "∞", cycles: "—" }
           ];
         },
         notes: [
-          "High-salt buffer raises optimal annealing temperature—start at 65 °C (or ~60 °C if primers run at 55 °C in Taq).",
-          "If using the non-HotStart KAPA HiFi PCR Kit, set up on ice and place directly into a preheated block.",
-          "For highest fidelity, use ≤ 25 cycles (30–35 if template is limiting). Produces blunt ends."
+          "KAPA2G is an engineered Taq (no proofreading activity); it leaves 3'-A overhangs (compatible with TA cloning).",
+          "Roche recommends ≤ 25 µL reaction volumes for KAPA2G (0.5 U enzyme per 25 µL; increase to 1 U for difficult/GC-rich targets).",
+          "KAPA2G Fast uses 1 s extension for <1 kb purified DNA (use 15 s/kb for crude extracts/genotyping or ≥1 kb). KAPA2G Robust tolerates inhibitors and crude samples (use GC Buffer, Enhancer 1, or 5% DMSO for >65% GC)."
         ]
       }
     ];
@@ -957,7 +986,11 @@
       phusionFormat: "5x",
       phusionDmso: false,
       dreamtaqFormat: "10x",
-      dreamtaqDntpStock: 10
+      dreamtaqDntpStock: 10,
+      kapa2gVariant: "fast",
+      kapa2gFormat: "5x",
+      kapa2gEnhancer: false,
+      kapa2gDmso: false
     };
 
     function formatSec(sec) {
@@ -1120,6 +1153,56 @@
             calculate();
           });
         });
+      } else if (state.enzymeId === "kapa2g") {
+        const enhBlock = (state.kapa2gVariant === "robust" && state.kapa2gFormat === "5x") ? `
+          <label class="checkbox-row">
+            <input type="checkbox" id="kapaEnhCheck" ${state.kapa2gEnhancer ? "checked" : ""} />
+            <span>Include 5× KAPA Enhancer 1</span>
+          </label>` : "";
+        box.innerHTML = `
+          <div class="field" style="margin-top:0.9rem; padding-top:0.85rem; border-top:1px solid var(--border);">
+            <label>KAPA2G Kit</label>
+            <div class="seg-group" style="margin-bottom:0.55rem;">
+              <button type="button" class="seg-btn ${state.kapa2gVariant === "fast" ? "active" : ""}" data-k2v="fast">KAPA2G Fast</button>
+              <button type="button" class="seg-btn ${state.kapa2gVariant === "robust" ? "active" : ""}" data-k2v="robust">KAPA2G Robust</button>
+            </div>
+            <label>Format</label>
+            <div class="seg-group" style="margin-bottom:0.45rem;">
+              <button type="button" class="seg-btn ${state.kapa2gFormat === "5x" ? "active" : ""}" data-k2f="5x">5× Buffer + Pol</button>
+              <button type="button" class="seg-btn ${state.kapa2gFormat === "2x" ? "active" : ""}" data-k2f="2x">2× ReadyMix</button>
+            </div>
+            ${enhBlock}
+            <label class="checkbox-row">
+              <input type="checkbox" id="kapaDmsoCheck" ${state.kapa2gDmso ? "checked" : ""} />
+              <span>Add 5% DMSO (for &gt;65% GC)</span>
+            </label>
+          </div>
+        `;
+        box.querySelectorAll("[data-k2v]").forEach(b => {
+          b.addEventListener("click", () => {
+            state.kapa2gVariant = b.dataset.k2v;
+            renderEnzymeOptions();
+            calculate();
+          });
+        });
+        box.querySelectorAll("[data-k2f]").forEach(b => {
+          b.addEventListener("click", () => {
+            state.kapa2gFormat = b.dataset.k2f;
+            renderEnzymeOptions();
+            calculate();
+          });
+        });
+        const enhEl = document.getElementById("kapaEnhCheck");
+        if (enhEl) {
+          enhEl.addEventListener("change", (ev) => {
+            state.kapa2gEnhancer = ev.target.checked;
+            calculate();
+          });
+        }
+        document.getElementById("kapaDmsoCheck").addEventListener("change", (ev) => {
+          state.kapa2gDmso = ev.target.checked;
+          calculate();
+        });
       }
     }
 
@@ -1173,7 +1256,10 @@
       const samples = Math.max(1, parseInt(state.sampleCount, 10) || 1);
 
       document.getElementById("totalRxnsLabel").textContent = `${totalRxns}× for ${samples}`;
-      document.getElementById("mixPanelTitle").textContent = `${enz.name} — Mix`;
+      const kapaLabel = enz.id === "kapa2g"
+        ? `KAPA2G ${state.kapa2gVariant === "robust" ? "Robust" : "Fast"}`
+        : enz.name;
+      document.getElementById("mixPanelTitle").textContent = `${kapaLabel} — Mix`;
       document.getElementById("mixBadge").textContent = `${v} µL · ${totalRxns}×`;
       document.getElementById("mmHeader").textContent = `Mix (${totalRxns}×)`;
 
@@ -1198,6 +1284,9 @@
       alertsBox.innerHTML = "";
       if (waterSingle < -1e-6) {
         alertsBox.innerHTML += `<div class="alert error">Reagent volume exceeds ${v} µL by ${Math.abs(waterSingle).toFixed(2)} µL! Increase reaction volume, use higher-stock primers, or reduce template volume.</div>`;
+      }
+      if (enz.id === "kapa2g" && v > 25) {
+        alertsBox.innerHTML += `<div class="alert warn">Roche does not recommend reaction volumes &gt; 25 µL for KAPA2G (optimal efficiency is at 10–25 µL).</div>`;
       }
       const tinyItems = allMixItems.filter(it => it.single > 0 && (it.single * totalRxns) < 0.5);
       if (tinyItems.length > 0) {
