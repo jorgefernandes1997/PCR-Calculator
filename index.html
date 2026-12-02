@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Lab PCR Calculator &amp; Thermocycler Protocols</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.1);
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-alt: #0f172a;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.15);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 1.5rem 1rem 4rem;
+      transition: background 0.2s, color 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, select { touch-action: manipulation; }
+
+    .container { max-width: 1180px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .brand h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { color: var(--muted); font-size: 0.88rem; margin-top: 0.15rem; }
+
+    .header-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.85rem;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      box-shadow: var(--shadow);
+      min-height: 38px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.primary:hover { opacity: 0.92; color: #fff; }
+
+    /* Enzyme Selector Strip */
+    .enzyme-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.6rem;
+      margin-bottom: 1.3rem;
+    }
+
+    .enzyme-btn {
+      text-align: left;
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 0.72rem 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+    }
+    .enzyme-btn:hover { border-color: var(--accent); }
+    .enzyme-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .enzyme-name { font-weight: 700; font-size: 0.88rem; line-height: 1.25; }
+    .enzyme-meta {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .pill-mini {
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    /* Main Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.1rem;
+    }
+
+    .panel-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .field { margin-bottom: 0.9rem; }
+    .field:last-child { margin-bottom: 0; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.4rem;
+      font-size: 0.83rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+    .field label span.hint { color: var(--muted); font-weight: 400; font-size: 0.76rem; }
+
+    input[type="number"], select {
+      width: 100%;
+      padding: 0.52rem 0.7rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input[type="number"]:focus, select:focus { border-color: var(--accent); }
+
+    .seg-group {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+    .seg-btn {
+      flex: 1;
+      min-width: 48px;
+      min-height: 36px;
+      padding: 0.42rem 0.5rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    /* Primers Box */
+    .primer-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 0.75rem;
+      margin-bottom: 0.55rem;
+    }
+    .primer-card-head {
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0.4rem 0;
+    }
+    .checkbox-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th {
+      text-align: left;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      padding: 0.55rem 0.55rem;
+      border-bottom: 1.5px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 0.6rem 0.55rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .row-template td { color: var(--muted); background: var(--surface-alt); }
+    .row-total td {
+      font-weight: 700;
+      border-top: 2px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    /* Callouts & Summary */
+    .dispense-banner {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 11px;
+      padding: 0.85rem 1rem;
+      margin-top: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      font-size: 0.9rem;
+    }
+    .dispense-banner strong { color: var(--accent); font-size: 1rem; }
+
+    .alert {
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+      font-size: 0.85rem;
+      margin-bottom: 0.9rem;
+      font-weight: 500;
+    }
+    .alert.error { background: var(--red-soft); color: var(--red); border: 1px solid var(--red); }
+    .alert.warn { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber); }
+
+    .notes-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.85rem;
+    }
+    .notes-list li::before {
+      content: "• ";
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .badge-step {
+      display: inline-block;
+      padding: 0.12rem 0.42rem;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    /* Mobile Jump Bar */
+    .mobile-jump {
+      display: none;
+      position: fixed;
+      bottom: calc(0.85rem + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      background: var(--text);
+      color: var(--surface);
+      border: none;
+      border-radius: 999px;
+      padding: 0.6rem 1.15rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 4rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: var(--surface);
+      padding: 0.6rem 1rem;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .mobile-jump { display: inline-flex; align-items: center; gap: 0.35rem; }
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 1rem 0.75rem 5rem; }
+      .brand h1 { font-size: 1.28rem; }
+      .brand p { font-size: 0.82rem; }
+      .header-actions { width: 100%; }
+      .header-actions .btn { flex: 1; text-align: center; padding: 0.5rem 0.5rem; font-size: 0.8rem; }
+
+      /* Compact 2-column enzyme grid on phones */
+      .enzyme-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.45rem;
+        margin-bottom: 1rem;
+      }
+      .enzyme-btn { padding: 0.58rem 0.65rem; border-radius: 10px; }
+      .enzyme-name { font-size: 0.8rem; }
+      .enzyme-vendor { display: none; }
+
+      /* Prevent iOS Safari input auto-zoom */
+      input[type="number"], select {
+        font-size: 16px;
+        padding: 0.55rem 0.65rem;
+      }
+
+      .panel { padding: 0.9rem; border-radius: 12px; }
+      table { font-size: 0.82rem; }
+      th, td { padding: 0.5rem 0.35rem; }
+      .dispense-banner { font-size: 0.85rem; padding: 0.75rem 0.85rem; }
+    }
+
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .header-actions, .enzyme-grid, .controls-col, .mobile-jump { display: none !important; }
+      .workspace { grid-template-columns: 1fr; }
+      .panel { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header id="topSection">
+      <div class="brand">
+        <h1>PCR Master Mix &amp; Cycling Calculator</h1>
+        <p>In-house polymerases · Automatic scaling · 2 or 3 primers</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn primary" id="copyBtn">Copy Note</button>
+        <button class="btn" id="printBtn">Print</button>
+        <button class="btn" id="themeBtn">Dark Mode</button>
+      </div>
+    </header>
+
+    <!-- Enzyme Selector -->
+    <div class="enzyme-grid" id="enzymeGrid"></div>
+
+    <div class="workspace">
+      <!-- Left Controls -->
+      <div class="controls-col" id="setupSection">
+        <div class="panel">
+          <div class="panel-title">Reaction Setup</div>
+
+          <div class="field">
+            <label>Reaction Volume (µL)</label>
+            <div class="seg-group" id="volPresets" style="margin-bottom:0.45rem;">
+              <button type="button" class="seg-btn" data-vol="10">10 µL</button>
+              <button type="button" class="seg-btn" data-vol="20">20 µL</button>
+              <button type="button" class="seg-btn active" data-vol="25">25 µL</button>
+              <button type="button" class="seg-btn" data-vol="50">50 µL</button>
+            </div>
+            <input type="number" id="rxnVol" value="25" min="5" max="200" step="0.5" inputmode="decimal" />
+          </div>
+
+          <div class="two-col field">
+            <div>
+              <label>Samples (x)</label>
+              <input type="number" id="sampleCount" value="8" min="1" max="500" step="1" inputmode="numeric" />
+            </div>
+            <div>
+              <label>Template / rxn (µL)</label>
+              <input type="number" id="templateVol" value="1" min="0" max="50" step="0.1" inputmode="decimal" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Master Mix Overage <span class="hint" id="totalRxnsLabel"></span></label>
+            <div class="seg-group" id="overageGroup">
+              <button type="button" class="seg-btn" data-ov="0">Exact</button>
+              <button type="button" class="seg-btn" data-ov="+1">+1 rxn</button>
+              <button type="button" class="seg-btn active" data-ov="10%">+10%</button>
+              <button type="button" class="seg-btn" data-ov="+2">+2 rxns</button>
+            </div>
+          </div>
+
+          <div id="enzymeOptions"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>Primers</span>
+            <button type="button" class="btn" id="resetPrimersBtn" style="padding:0.2rem 0.55rem; font-size:0.75rem; min-height:28px;">Use Kit Default</button>
+          </div>
+
+          <div class="field">
+            <label>Primers per Reaction</label>
+            <div class="seg-group" id="primerCountGroup">
+              <button type="button" class="seg-btn active" data-pc="2">2 Primers</button>
+              <button type="button" class="seg-btn" data-pc="3">3 Primers</button>
+            </div>
+          </div>
+
+          <div id="primersContainer"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Thermocycler Inputs</div>
+          <div class="two-col">
+            <div class="field">
+              <label>Amplicon (bp)</label>
+              <input type="number" id="ampliconBp" value="1000" min="50" max="30000" step="50" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label>Ta (°C) <span class="hint">opt.</span></label>
+              <input type="number" id="customTa" placeholder="Auto" min="35" max="75" step="0.5" inputmode="decimal" />
+            </div>
+          </div>
+          <div class="field" style="margin-top:0.65rem;">
+            <label>Cycles</label>
+            <input type="number" id="cycleCount" value="30" min="10" max="45" step="1" inputmode="numeric" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Outputs -->
+      <div class="output-col" id="resultsSection">
+        <div id="alertsBox"></div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span id="mixPanelTitle">Master Mix Recipe</span>
+            <span id="mixBadge" class="pill-mini"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th class="num">1× (µL)</th>
+                  <th class="num" id="mmHeader">Mix (µL)</th>
+                  <th class="num">Final</th>
+                </tr>
+              </thead>
+              <tbody id="mixTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="dispense-banner" id="dispenseBanner"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span id="protocolPanelTitle">Thermocycler Protocol</span>
+            <div id="protocolModeContainer"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Step</th>
+                  <th>Temp</th>
+                  <th>Time</th>
+                  <th class="num">Cycles</th>
+                </tr>
+              </thead>
+              <tbody id="protocolTableBody"></tbody>
+            </table>
+          </div>
+
+          <ul class="notes-list" id="enzymeNotes"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="mobile-jump" id="mobileJumpBtn">↓ View Mix &amp; Protocol</button>
+  <div class="toast" id="toast">Copied to clipboard!</div>
+
+  <script>
+    const ENZYMES = [
+      {
+        id: "nzytaq2",
+        name: "Supreme NZYTaq II 2× Green",
+        vendor: "NZYTech",
+        badge: "2× Green Mix",
+        defaultPrimerFinal: 0.4,
+        primerRange: "0.2–0.5 µM",
+        buildComponents(v) {
+          return [
+            { name: "Supreme NZYTaq II 2× Green Master Mix", single: v * 0.5, final: "1× (2.5 mM Mg²⁺)" }
+          ];
+        },
+        getCycling(bp, ta, cycles) {
+          const kb = Math.max(0.2, bp / 1000);
+          const extMin = Math.ceil(15 * kb);
+          const extMax = Math.ceil(30 * kb);
+          const annTemp = ta ? `${ta} °C` : "Tm − 5 °C (50–68 °C)";
+          return [
+            { step: "Initial Denat. / Activ.", temp: "95 °C", time: "5 min", cycles: "1" },
+            { step: "Denaturation", temp: "95 °C", time: "30 s", cycles: `${cycles}×`, group: true },
+            { step: "Annealing", temp: annTemp, time: "30 s", cycles: `${cycles}×`, group: true },
+            { step: "Extension (15–30 s/kb)", temp: "72 °C", time: formatSecRange(extMin, extMax), cycles: `${cycles}×`, group: true },
+            { step: "Final Extension", temp: "72 °C", time: "5–7 min", cycles: "1" },
+            { step: "Hold", temp: "4–10 °C", time: "∞", cycles: "—" }
+          ];
+        },
+        notes: [
+          "Hot-start-like activity is restored during the 5 min 95 °C initial denaturation; room-temperature setup is possible.",
+          "Contains blue and yellow tracking dyes: load directly onto agarose gels after PCR.",
+          "Recommended for fragments up to 6 kb. Leaves 3'-A overhangs (compatible with TA cloning)."
+        ]
+      },
+      {
+        id: "gotaq",
+        name: "GoTaq® Colorless Master Mix",
+        vendor: "Promega",
+        badge: "2× Colorless",
+        defaultPrimerFinal: 0.5,
+        primerRange: "0.1–1.0 µM",
+        buildComponents(v) {
+          return [
+            { name: "GoTaq® Colorless Master Mix (2×)", single: v * 0.5, final: "1× (1.5 mM Mg²⁺)" }
+          ];
+        },
+        getCycling(bp, ta, cycles) {
+          const kb = Math.max(1, Math.ceil(bp / 1000));
+          const extStr = kb === 1 ? "1 min" : `${kb} min`;
+          const annTemp = ta ? `${ta} °C` : "42–65 °C (Tm − 5 °C)";
+          return [
+            { step: "Initial Denaturation", temp: "95 °C", time: "2 min", cycles: "1" },
+            { step: "Denaturation", temp: "95 °C", time: "30–60 s", cycles: `${cycles}×`, group: true },
+            { step: "Annealing", temp: annTemp, time: "30–60 s", cycles: `${cycles}×`, group: true },
+            { step: "Extension (1 min/kb)", temp: "72 °C", time: extStr, cycles: `${cycles}×`, group: true },
+            { step: "Final Extension", temp: "72 °C", time: "5 min", cycles: "1" },
+            { step: "Hold", temp: "4 °C", time: "∞", cycles: "—" }
+          ];
+        },
+        notes: [
+          "Non-hot-start Taq: keep tubes and master mix on ice during setup.",
+          "Colorless buffer: add 6× gel loading dye before agarose electrophoresis.",
+          "Final MgCl₂ is 1.5 mM and dNTPs are 200 µM each."
+        ]
+      },
+      {
+        id: "mytaq_red",
+        name: "MyTaq™ Red Mix",
+        vendor: "Meridian / Bioline",
+        badge: "2× Red Mix",
+        defaultPrimerFinal: 0.4,
+        primerRange: "0.2–0.5 µM",
+        buildComponents(v) {
+          return [
+            { name: "MyTaq™ Red Mix (2×)", single: v * 0.5, final: "1×" }
+          ];
+        },
+        getCycling(bp, ta, cycles) {
+          const extSec = bp <= 1000 ? 10 : Math.ceil(10 * (bp / 1000));
+          const annTemp = ta ? `${ta} °C` : "Ta (55–65 °C)";
+          return [
+            { step: "Initial Denaturation", temp: "95 °C", time: "1 min", cycles: "1" },
+            { step: "Denaturation", temp: "95 °C", time: "15 s", cycles: `${cycles}×`, group: true },
+            { step: "Annealing", temp: annTemp, time: "15 s", cycles: `${cycles}×`, group: true },
+            { step: "Extension (fast)", temp: "72 °C", time: `${extSec} s`, cycles: `${cycles}×`, group: true },
+            { step: "Final Ext. (optional)", temp: "72 °C", time: "1–5 min", cycles: "1" },
+            { step: "Hold", temp: "4 °C", time: "∞", cycles: "—" }
+          ];
+        },
+        notes: [
+          "Not hot-start: assemble reactions on ice to avoid non-specific priming.",
+          "Fast-cycling formulation: 10 s extension works for most amplicons ≤ 1 kb (~10–15 s/kb for larger targets).",
+          "Contains inert red dye for direct agarose gel loading."
+        ]
+      },
+      {
+        id: "mytaq_hs",
+        name: "MyTaq™ HS Mix",
+        vendor: "Meridian / Bioline",
+        badge: "2× Hot-Start",
+        defaultPrimerFinal: 0.4,
+        primerRange: "0.2–0.5 µM",
+        buildComponents(v) {
+          return [
+            { name: "MyTaq™ HS Mix (2×)", single: v * 0.5, final: "1×" }
+          ];
+        },
+        getCycling(bp, ta, cycles) {
+          const extSec = bp <= 1000 ? 10 : Math.ceil(10 * (bp / 1000));
+          const annTemp = ta ? `${ta} °C` : "Ta (55–65 °C)";
+          return [
+            { step: "Initial Activation", temp: "95 °C", time: "1 min (3 min gDNA)", cycles: "1" },
+            { step: "Denaturation", temp: "95 °C", time: "15 s", cycles: `${cycles}×`, group: true },
+            { step: "Annealing", temp: annTemp, time: "15 s", cycles: `${cycles}×`, group: true },
+            { step: "Extension (fast)", temp: "72 °C", time: `${extSec} s`, cycles: `${cycles}×`, group: true },
+            { step: "Final Ext. (optional)", temp: "72 °C", time: "1–5 min", cycles: "1" },
+            { step: "Hold", temp: "4 °C", time: "∞", cycles: "—" }
+          ];
+        },
+        notes: [
+          "Antibody-mediated hot-start allows room-temperature setup and high specificity in 3-primer / multiplex PCR.",
+          "Fast-cycling: 15 s denaturation/annealing and 10 s extension up to 1 kb.",
+          "Colorless mix: add loading dye before running a gel."
+        ]
+      },
+      {
+        id: "qiagen",
+        name: "QIAGEN Taq + Q-Sol",
+        vendor: "QIAGEN (250 U)",
+        badge: "Standalone + Q",
+        defaultPrimerFinal: 0.5,
+        primerRange: "0.1–0.5 µM",
+        buildComponents(v, state) {
+          const list = [
+            { name: "10× QIAGEN PCR Buffer (or CoralLoad)", single: v * 0.1, final: "1× (1.5 mM Mg²⁺)" }
+          ];
+          if (state.useQSolution) {
+            list.push({ name: "5× Q-Solution", single: v * 0.2, final: "1×" });
+          }
+          const extraMg = Math.max(0, state.qiagenTargetMg - 1.5);
+          if (extraMg > 0) {
+            list.push({
+              name: "25 mM MgCl₂ (extra)",
+              single: (extraMg / 25) * v,
+              final: `${state.qiagenTargetMg.toFixed(1)} mM total`
+            });
+          }
+          list.push({ name: "10 mM dNTP Mix (user-supplied)", single: v * 0.02, final: "200 µM each" });
+          list.push({ name: "QIAGEN Taq Polymerase (5 U/µL)", single: v * 0.005, final: `${(v * 0.025).toFixed(2)} U` });
+          return list;
+        },
+        getCycling(bp, ta, cycles) {
+          const kb = Math.max(1, Math.ceil(bp / 1000));
+          const extStr = kb === 1 ? "1 min" : `${kb} min`;
+          const annTemp = ta ? `${ta} °C` : "50–68 °C (Tm − 5 °C)";
+          return [
+            { step: "Initial Denaturation", temp: "94 °C", time: "3 min", cycles: "1" },
+            { step: "Denaturation", temp: "94 °C", time: "30–60 s", cycles: `${cycles}×`, group: true },
+            { step: "Annealing", temp: annTemp, time: "30–60 s", cycles: `${cycles}×`, group: true },
+            { step: "Extension (1 min/kb)", temp: "72 °C", time: extStr, cycles: `${cycles}×`, group: true },
+            { step: "Final Extension", temp: "72 °C", time: "10 min", cycles: "1" },
+            { step: "Hold", temp: "4 °C", time: "∞", cycles: "—" }
+          ];
+        },
+        notes: [
+          "Standard QIAGEN Taq is NOT hot-start: prepare master mix and keep tubes on ice.",
+          "Cat. 201203 does not include dNTPs—remember to add 10 mM dNTP mix (200 µM final each).",
+          "Use 5× Q-Solution (1× final) for GC-rich or structured templates.",
+          "CoralLoad 10× Buffer enables direct gel loading; standard 10× PCR Buffer requires loading dye."
+        ]
+      },
+      {
+        id: "takara_la",
+        name: "TaKaRa LA Taq®",
+        vendor: "TaKaRa Bio",
+        badge: "Long-Range",
+        defaultPrimerFinal: 0.2,
+        primerRange: "0.2–1.0 µM",
+        buildComponents(v) {
+          return [
+            { name: "10× LA PCR Buffer II (Mg²⁺ plus)", single: v * 0.1, final: "1× (2.5 mM Mg²⁺)" },
+            { name: "dNTP Mixture (2.5 mM each)", single: v * 0.16, final: "400 µM each" },
+            { name: "TaKaRa LA Taq® (5 U/µL)", single: v * 0.01, final: `${(v * 0.05).toFixed(2)} U` }
+          ];
+        },
+        getCycling(bp, ta, cycles, state) {
+          const kb = Math.max(0.5, bp / 1000);
+          const extMin = Math.max(1, Math.ceil(kb));
+          if (state.takaraMode === "2step") {
+            return [
+              { step: "Initial Denaturation", temp: "94 °C", time: "1 min", cycles: "1" },
+              { step: "Denaturation", temp: "98 °C", time: "10 s", cycles: `${cycles}×`, group: true },
+              { step: "Anneal & Extend (~1 min/kb)", temp: "68 °C", time: `${extMin} min`, cycles: `${cycles}×`, group: true },
+              { step: "Final Extension", temp: "72 °C", time: "10 min", cycles: "1" },
+              { step: "Hold", temp: "4 °C", time: "∞", cycles: "—" }
+            ];
+          }
+          const annTemp = ta ? `${ta} °C` : "55–65 °C";
+          return [
+            { step: "Initial Denaturation", temp: "94 °C", time: "1 min", cycles: "1" },
+            { step: "Denaturation", temp: "94 °C (98 °C)", time: "30 s (10 s)", cycles: `${cycles}×`, group: true },
+            { step: "Annealing", temp: annTemp, time: "30 s", cycles: `${cycles}×`, group: true },
+            { step: "Extension (1 min/kb)", temp: "72 °C", time: `${extMin} min`, cycles: `${cycles}×`, group: true },
+            { step: "Final Extension", temp: "72 °C", time: "5–10 min", cycles: "1" },
+            { step: "Hold", temp: "4 °C", time: "∞", cycles: "—" }
+          ];
+        },
+        notes: [
+          "Uses 2.5 mM each dNTP stock (16% of total volume = 8 µL per 50 µL reaction), NOT 10 mM dNTPs!",
+          "Keep on ice unless using the Hot Start version; start cycling promptly after assembly.",
+          "Switch between 3-Step (< 5 kb) and 2-Step (long targets / 68 °C) above the protocol table."
+        ]
+      },
+      {
+        id: "superfi2",
+        name: "Platinum™ SuperFi II",
+        vendor: "Invitrogen / Thermo",
+        badge: "High-Fidelity",
+        defaultPrimerFinal: 0.5,
+        primerRange: "0.5 µM std",
+        buildComponents(v, state) {
+          if (state.superfiFormat === "2x") {
+            return [
+              { name: "Platinum™ SuperFi II Master Mix (2×)", single: v * 0.5, final: "1×" }
+            ];
+          }
+          return [
+            { name: "5× SuperFi II Buffer", single: v * 0.2, final: "1×" },
+            { name: "10 mM dNTP Mix", single: v * 0.02, final: "200 µM each" },
+            { name: "Platinum™ SuperFi II Polymerase", single: v * 0.02, final: "1×" }
+          ];
+        },
+        getCycling(bp, ta, cycles) {
+          const kb = bp / 1000;
+          const extSec = kb <= 1 ? 15 : Math.ceil(30 * kb);
+          const annTemp = ta ? `${ta} °C` : "60 °C (universal)";
+          return [
+            { step: "Initial Denaturation", temp: "98 °C", time: "30 s", cycles: "1" },
+            { step: "Denaturation", temp: "98 °C", time: "10 s", cycles: `${cycles}×`, group: true },
+            { step: "Annealing (Universal)", temp: annTemp, time: "10 s", cycles: `${cycles}×`, group: true },
+            { step: "Extension (15–30 s/kb)", temp: "72 °C", time: formatSec(extSec), cycles: `${cycles}×`, group: true },
+            { step: "Final Extension", temp: "72 °C", time: "5 min", cycles: "1" },
+            { step: "Hold", temp: "4 °C", time: "∞", cycles: "—" }
+          ];
+        },
+        notes: [
+          "Universal 60 °C annealing works for virtually all primers with Tm ≥ 60 °C (leave Ta blank to use 60 °C).",
+          "Hot-start antibody enables room-temperature assembly; handles up to ~75% GC without enhancers.",
+          "Proofreading enzyme produces blunt-ended PCR products (not for TA cloning)."
+        ]
+      },
+      {
+        id: "kapahifi",
+        name: "KAPA HiFi PCR Kit",
+        vendor: "Roche / KAPA",
+        badge: "HiFi Kit",
+        defaultPrimerFinal: 0.3,
+        primerRange: "0.3 µM std",
+        buildComponents(v) {
+          return [
+            { name: "5× KAPA HiFi Buffer (Fidelity/GC)", single: v * 0.2, final: "1×" },
+            { name: "10 mM KAPA dNTP Mix", single: v * 0.03, final: "300 µM each" },
+            { name: "KAPA HiFi Polymerase (1 U/µL)", single: v * 0.02, final: `${(v * 0.02).toFixed(2)} U` }
+          ];
+        },
+        getCycling(bp, ta, cycles) {
+          const kb = bp / 1000;
+          const extMinS = kb <= 1 ? 15 : Math.ceil(30 * kb);
+          const extMaxS = kb <= 1 ? 15 : Math.ceil(60 * kb);
+          const extStr = extMinS === extMaxS ? formatSec(extMinS) : `${formatSec(extMinS)}–${formatSec(extMaxS)}`;
+          const finalExt = formatSec(Math.max(60, Math.min(300, Math.ceil(60 * kb))));
+          const annTemp = ta ? `${ta} °C` : "65 °C (60–72 °C)";
+          return [
+            { step: "Initial Denaturation", temp: "95 °C", time: "3 min", cycles: "1" },
+            { step: "Denaturation", temp: "98 °C", time: "20 s", cycles: `${cycles}×`, group: true },
+            { step: "Annealing", temp: annTemp, time: "15 s", cycles: `${cycles}×`, group: true },
+            { step: "Extension (15–60 s/kb)", temp: "72 °C", time: extStr, cycles: `${cycles}×`, group: true },
+            { step: "Final Ext. (1 min/kb)", temp: "72 °C", time: finalExt, cycles: "1" },
+            { step: "Hold", temp: "4 °C", time: "∞", cycles: "—" }
+          ];
+        },
+        notes: [
+          "High-salt buffer raises optimal annealing temperature—start at 65 °C (or 60–72 °C gradient).",
+          "If using the non-HotStart KAPA HiFi PCR Kit, set up on ice and place directly into a preheated block.",
+          "For highest fidelity, use ≤ 25 cycles (30–35 if template is limiting). Produces blunt ends."
+        ]
+      }
+    ];
+
+    const state = {
+      enzymeId: "nzytaq2",
+      rxnVol: 25,
+      sampleCount: 8,
+      templateVol: 1,
+      overage: "10%",
+      primerCount: 2,
+      primers: [
+        { name: "Primer 1 (Fwd)", stock: 10, final: 0.4 },
+        { name: "Primer 2 (Rev)", stock: 10, final: 0.4 },
+        { name: "Primer 3 (Alt)", stock: 10, final: 0.4 }
+      ],
+      ampliconBp: 1000,
+      customTa: "",
+      cycles: 30,
+      useQSolution: true,
+      qiagenTargetMg: 1.5,
+      takaraMode: "3step",
+      superfiFormat: "5x"
+    };
+
+    function formatSec(sec) {
+      if (sec < 60) return `${sec} s`;
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return s === 0 ? `${m} min` : `${m}m ${s}s`;
+    }
+
+    function formatSecRange(minS, maxS) {
+      if (minS === maxS) return formatSec(minS);
+      return `${formatSec(minS)}–${formatSec(maxS)}`;
+    }
+
+    function fmtVol(v) {
+      if (Math.abs(v) < 1e-9) return "0.00";
+      if (v < 10) return v.toFixed(2);
+      return v.toFixed(1);
+    }
+
+    function getEnzyme() {
+      return ENZYMES.find(e => e.id === state.enzymeId) || ENZYMES[0];
+    }
+
+    function getTotalRxns() {
+      const n = Math.max(1, parseInt(state.sampleCount, 10) || 1);
+      if (state.overage === "0") return n;
+      if (state.overage === "+1") return n + 1;
+      if (state.overage === "+2") return n + 2;
+      return +(n * 1.1).toFixed(2);
+    }
+
+    function applyKitDefaultPrimers() {
+      const enz = getEnzyme();
+      state.primers.forEach(p => { p.final = enz.defaultPrimerFinal; });
+      renderPrimers();
+      calculate();
+    }
+
+    function renderEnzymeGrid() {
+      const grid = document.getElementById("enzymeGrid");
+      grid.innerHTML = "";
+      ENZYMES.forEach(e => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "enzyme-btn" + (e.id === state.enzymeId ? " active" : "");
+        btn.innerHTML = `
+          <div class="enzyme-name">${e.name}</div>
+          <div class="enzyme-meta">
+            <span class="pill-mini">${e.badge}</span>
+            <span class="enzyme-vendor">${e.vendor}</span>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          state.enzymeId = e.id;
+          state.primers.forEach(p => { p.final = e.defaultPrimerFinal; });
+          renderEnzymeGrid();
+          renderEnzymeOptions();
+          renderPrimers();
+          calculate();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderEnzymeOptions() {
+      const box = document.getElementById("enzymeOptions");
+      box.innerHTML = "";
+      if (state.enzymeId === "qiagen") {
+        box.innerHTML = `
+          <div class="field" style="margin-top:0.9rem; padding-top:0.85rem; border-top:1px solid var(--border);">
+            <label class="checkbox-row">
+              <input type="checkbox" id="qSolCheck" ${state.useQSolution ? "checked" : ""} />
+              <span>Include 5× Q-Solution (1× final)</span>
+            </label>
+            <label style="margin-top:0.5rem;">Total MgCl₂ (mM) <span class="hint">1.5 mM in buffer</span></label>
+            <input type="number" id="qiagenMgInput" value="${state.qiagenTargetMg}" min="1.5" max="5.0" step="0.5" inputmode="decimal" />
+          </div>
+        `;
+        document.getElementById("qSolCheck").addEventListener("change", (ev) => {
+          state.useQSolution = ev.target.checked;
+          calculate();
+        });
+        document.getElementById("qiagenMgInput").addEventListener("input", (ev) => {
+          state.qiagenTargetMg = Math.max(1.5, parseFloat(ev.target.value) || 1.5);
+          calculate();
+        });
+      } else if (state.enzymeId === "superfi2") {
+        box.innerHTML = `
+          <div class="field" style="margin-top:0.9rem; padding-top:0.85rem; border-top:1px solid var(--border);">
+            <label>Kit Format</label>
+            <div class="seg-group">
+              <button type="button" class="seg-btn ${state.superfiFormat === "5x" ? "active" : ""}" data-sf="5x">5× Buffer + Pol</button>
+              <button type="button" class="seg-btn ${state.superfiFormat === "2x" ? "active" : ""}" data-sf="2x">2× Master Mix</button>
+            </div>
+          </div>
+        `;
+        box.querySelectorAll("[data-sf]").forEach(b => {
+          b.addEventListener("click", () => {
+            state.superfiFormat = b.dataset.sf;
+            renderEnzymeOptions();
+            calculate();
+          });
+        });
+      }
+    }
+
+    function renderPrimers() {
+      const container = document.getElementById("primersContainer");
+      const enz = getEnzyme();
+      container.innerHTML = "";
+      for (let i = 0; i < state.primerCount; i++) {
+        const p = state.primers[i];
+        const card = document.createElement("div");
+        card.className = "primer-card";
+        card.innerHTML = `
+          <div class="primer-card-head">
+            <span>${p.name}</span>
+            <span style="color:var(--muted); font-weight:400;">Kit: ${enz.primerRange}</span>
+          </div>
+          <div class="two-col">
+            <div>
+              <label style="font-size:0.75rem; color:var(--muted); display:block; margin-bottom:0.2rem;">Stock (µM)</label>
+              <input type="number" class="p-stock" data-idx="${i}" value="${p.stock}" min="0.5" max="1000" step="0.5" inputmode="decimal" />
+            </div>
+            <div>
+              <label style="font-size:0.75rem; color:var(--muted); display:block; margin-bottom:0.2rem;">Final (µM)</label>
+              <input type="number" class="p-final" data-idx="${i}" value="${p.final}" min="0.02" max="10" step="0.05" inputmode="decimal" />
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      }
+      container.querySelectorAll(".p-stock").forEach(inp => {
+        inp.addEventListener("input", (ev) => {
+          const idx = parseInt(ev.target.dataset.idx, 10);
+          state.primers[idx].stock = Math.max(0.1, parseFloat(ev.target.value) || 10);
+          calculate();
+        });
+      });
+      container.querySelectorAll(".p-final").forEach(inp => {
+        inp.addEventListener("input", (ev) => {
+          const idx = parseInt(ev.target.dataset.idx, 10);
+          state.primers[idx].final = Math.max(0, parseFloat(ev.target.value) || 0);
+          calculate();
+        });
+      });
+    }
+
+    function calculate() {
+      const enz = getEnzyme();
+      const v = Math.max(1, parseFloat(state.rxnVol) || 25);
+      const tVol = Math.max(0, parseFloat(state.templateVol) || 0);
+      const totalRxns = getTotalRxns();
+      const samples = Math.max(1, parseInt(state.sampleCount, 10) || 1);
+
+      document.getElementById("totalRxnsLabel").textContent = `${totalRxns}× for ${samples}`;
+      document.getElementById("mixPanelTitle").textContent = `${enz.name} — Mix`;
+      document.getElementById("mixBadge").textContent = `${v} µL · ${totalRxns}×`;
+      document.getElementById("mmHeader").textContent = `Mix (${totalRxns}×)`;
+
+      const components = enz.buildComponents(v, state);
+      const primerRows = [];
+      for (let i = 0; i < state.primerCount; i++) {
+        const p = state.primers[i];
+        const pVol = (p.final / p.stock) * v;
+        primerRows.push({
+          name: p.name + ` (${p.stock} µM)`,
+          single: pVol,
+          final: `${p.final} µM`
+        });
+      }
+
+      const allMixItems = [...components, ...primerRows];
+      const usedWithoutWater = allMixItems.reduce((acc, item) => acc + item.single, 0) + tVol;
+      const waterSingle = v - usedWithoutWater;
+      const mixSingleTotal = v - tVol;
+
+      const alertsBox = document.getElementById("alertsBox");
+      alertsBox.innerHTML = "";
+      if (waterSingle < -1e-6) {
+        alertsBox.innerHTML += `<div class="alert error">Reagent volume exceeds ${v} µL by ${Math.abs(waterSingle).toFixed(2)} µL! Increase reaction volume, use higher-stock primers, or reduce template volume.</div>`;
+      }
+      const tinyItems = allMixItems.filter(it => it.single > 0 && (it.single * totalRxns) < 0.5);
+      if (tinyItems.length > 0) {
+        alertsBox.innerHTML += `<div class="alert warn">Small pipetting volume (&lt; 0.5 µL in Master Mix) for: ${tinyItems.map(i => i.name).join(", ")}. Consider more reactions or diluting stock.</div>`;
+      }
+
+      const tbody = document.getElementById("mixTableBody");
+      tbody.innerHTML = "";
+
+      const rowsToRender = [
+        { name: "Nuclease-free Water", single: Math.max(0, waterSingle), final: "to vol." },
+        ...allMixItems
+      ];
+
+      rowsToRender.forEach(item => {
+        const mm = item.single * totalRxns;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.name}</td>
+          <td class="num">${fmtVol(item.single)}</td>
+          <td class="num">${fmtVol(mm)}</td>
+          <td class="num" style="color:var(--muted); font-weight:500;">${item.final}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const trSub = document.createElement("tr");
+      trSub.className = "row-total";
+      trSub.innerHTML = `
+        <td>Master Mix Subtotal (aliquot)</td>
+        <td class="num">${fmtVol(Math.max(0, mixSingleTotal))}</td>
+        <td class="num">${fmtVol(Math.max(0, mixSingleTotal * totalRxns))}</td>
+        <td class="num" style="color:var(--muted); font-weight:500;">excl. DNA</td>
+      `;
+      tbody.appendChild(trSub);
+
+      const trTpl = document.createElement("tr");
+      trTpl.className = "row-template";
+      trTpl.innerHTML = `
+        <td>Template DNA (per tube)</td>
+        <td class="num">${fmtVol(tVol)}</td>
+        <td class="num">—</td>
+        <td class="num" style="font-weight:500;">sample</td>
+      `;
+      tbody.appendChild(trTpl);
+
+      const trTot = document.createElement("tr");
+      trTot.className = "row-total";
+      trTot.innerHTML = `
+        <td>Total Reaction Volume</td>
+        <td class="num">${fmtVol(v)}</td>
+        <td class="num">—</td>
+        <td class="num">1×</td>
+      `;
+      tbody.appendChild(trTot);
+
+      document.getElementById("dispenseBanner").innerHTML = `
+        <span>Aliquot <strong>${fmtVol(Math.max(0, mixSingleTotal))} µL</strong> Master Mix into <strong>${samples}</strong> tubes</span>
+        <span>+ <strong>${fmtVol(tVol)} µL</strong> DNA = <strong>${fmtVol(v)} µL</strong></span>
+      `;
+
+      const modeBox = document.getElementById("protocolModeContainer");
+      modeBox.innerHTML = "";
+      if (enz.id === "takara_la") {
+        modeBox.innerHTML = `
+          <div class="seg-group">
+            <button type="button" class="seg-btn ${state.takaraMode === "3step" ? "active" : ""}" data-tm="3step" style="padding:0.2rem 0.55rem; font-size:0.75rem; min-height:28px;">3-Step</button>
+            <button type="button" class="seg-btn ${state.takaraMode === "2step" ? "active" : ""}" data-tm="2step" style="padding:0.2rem 0.55rem; font-size:0.75rem; min-height:28px;">2-Step (Long)</button>
+          </div>
+        `;
+        modeBox.querySelectorAll("[data-tm]").forEach(b => {
+          b.addEventListener("click", () => {
+            state.takaraMode = b.dataset.tm;
+            calculate();
+          });
+        });
+      }
+
+      const bp = Math.max(50, parseInt(state.ampliconBp, 10) || 1000);
+      const ta = state.customTa ? parseFloat(state.customTa) : null;
+      const cycles = Math.max(1, parseInt(state.cycles, 10) || 30);
+      const steps = enz.getCycling(bp, ta, cycles, state);
+
+      const pBody = document.getElementById("protocolTableBody");
+      pBody.innerHTML = "";
+      steps.forEach(s => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${s.group ? `<span class="badge-step">Cycle</span> ` : ""}${s.step}</td>
+          <td><strong>${s.temp}</strong></td>
+          <td><strong>${s.time}</strong></td>
+          <td class="num">${s.cycles}</td>
+        `;
+        pBody.appendChild(tr);
+      });
+
+      document.getElementById("enzymeNotes").innerHTML = enz.notes.map(n => `<li>${n}</li>`).join("");
+    }
+
+    // Event wiring
+    document.querySelectorAll("#volPresets .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#volPresets .seg-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.rxnVol = parseFloat(btn.dataset.vol);
+        document.getElementById("rxnVol").value = state.rxnVol;
+        calculate();
+      });
+    });
+
+    document.getElementById("rxnVol").addEventListener("input", (e) => {
+      state.rxnVol = parseFloat(e.target.value) || 25;
+      document.querySelectorAll("#volPresets .seg-btn").forEach(b => {
+        b.classList.toggle("active", parseFloat(b.dataset.vol) === state.rxnVol);
+      });
+      calculate();
+    });
+
+    document.getElementById("sampleCount").addEventListener("input", (e) => {
+      state.sampleCount = parseInt(e.target.value, 10) || 1;
+      calculate();
+    });
+
+    document.getElementById("templateVol").addEventListener("input", (e) => {
+      state.templateVol = parseFloat(e.target.value) || 0;
+      calculate();
+    });
+
+    document.querySelectorAll("#overageGroup .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#overageGroup .seg-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.overage = btn.dataset.ov;
+        calculate();
+      });
+    });
+
+    document.querySelectorAll("#primerCountGroup .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#primerCountGroup .seg-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.primerCount = parseInt(btn.dataset.pc, 10);
+        renderPrimers();
+        calculate();
+      });
+    });
+
+    document.getElementById("resetPrimersBtn").addEventListener("click", applyKitDefaultPrimers);
+
+    document.getElementById("ampliconBp").addEventListener("input", (e) => {
+      state.ampliconBp = parseInt(e.target.value, 10) || 1000;
+      calculate();
+    });
+    document.getElementById("customTa").addEventListener("input", (e) => {
+      state.customTa = e.target.value.trim();
+      calculate();
+    });
+    document.getElementById("cycleCount").addEventListener("input", (e) => {
+      state.cycles = parseInt(e.target.value, 10) || 30;
+      calculate();
+    });
+
+    // Mobile quick-jump pill
+    const mobileJumpBtn = document.getElementById("mobileJumpBtn");
+    function updateJumpBtn() {
+      const resultsTop = document.getElementById("resultsSection").getBoundingClientRect().top;
+      if (resultsTop < 180) {
+        mobileJumpBtn.textContent = "↑ Edit Setup";
+        mobileJumpBtn.dataset.target = "top";
+      } else {
+        mobileJumpBtn.textContent = "↓ View Mix & Protocol";
+        mobileJumpBtn.dataset.target = "results";
+      }
+    }
+    window.addEventListener("scroll", updateJumpBtn, { passive: true });
+    mobileJumpBtn.addEventListener("click", () => {
+      const target = mobileJumpBtn.dataset.target === "top"
+        ? document.getElementById("topSection")
+        : document.getElementById("resultsSection");
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    // Copy Lab Note
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      const enz = getEnzyme();
+      const totalRxns = getTotalRxns();
+      const rows = Array.from(document.querySelectorAll("#mixTableBody tr"))
+        .map(tr => Array.from(tr.children).map(td => td.textContent.trim()).join(" | "));
+      const cyc = Array.from(document.querySelectorAll("#protocolTableBody tr"))
+        .map(tr => Array.from(tr.children).map(td => td.textContent.trim()).join(" | "));
+
+      const text = [
+        `PCR SETUP — ${enz.name} (${enz.vendor})`,
+        `Reaction: ${state.rxnVol} µL | Samples: ${state.sampleCount} (Mix: ${totalRxns}×) | Amplicon: ${state.ampliconBp} bp`,
+        "",
+        "MASTER MIX (Component | 1× µL | Total µL | Final):",
+        ...rows,
+        "",
+        "THERMOCYCLER PROTOCOL (Step | Temp | Time | Cycles):",
+        ...cyc
+      ].join("\n");
+
+      navigator.clipboard.writeText(text).then(() => {
+        const toast = document.getElementById("toast");
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2000);
+      });
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    // Theme
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      document.getElementById("themeBtn").textContent = t === "dark" ? "Light Mode" : "Dark Mode";
+      try { localStorage.setItem("pcr_calc_theme", t); } catch {}
+    }
+    let initTheme = "light";
+    try {
+      initTheme = localStorage.getItem("pcr_calc_theme") ||
+        (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    } catch {}
+    applyTheme(initTheme);
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    // Init
+    renderEnzymeGrid();
+    renderEnzymeOptions();
+    renderPrimers();
+    calculate();
+    updateJumpBtn();
+  </script>
+</body>
+</html>
