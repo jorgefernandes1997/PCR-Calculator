@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Lab PCR Calculator &amp; Thermocycler Protocols</title>
+  <title>Lab PCR Calculator &amp; Primer Check</title>
   <style>
     :root {
       --bg: #f3f5f8;
@@ -14,6 +14,8 @@
       --border: #e2e8f0;
       --accent: #2563eb;
       --accent-soft: rgba(37, 99, 235, 0.1);
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.12);
       --amber: #d97706;
       --amber-soft: rgba(217, 119, 6, 0.12);
       --red: #dc2626;
@@ -30,6 +32,8 @@
       --border: #334155;
       --accent: #60a5fa;
       --accent-soft: rgba(96, 165, 250, 0.15);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.15);
       --amber: #fbbf24;
       --amber-soft: rgba(251, 191, 36, 0.15);
       --red: #f87171;
@@ -50,7 +54,7 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    button, input, select { touch-action: manipulation; }
+    button, input, select, textarea { touch-action: manipulation; font-family: inherit; }
 
     .container { max-width: 1180px; margin: 0 auto; }
 
@@ -81,17 +85,23 @@
       transition: all 0.15s;
       box-shadow: var(--shadow);
       min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
     }
     .btn:hover { border-color: var(--accent); color: var(--accent); }
     .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
     .btn.primary:hover { opacity: 0.92; color: #fff; }
+    .btn.sm { padding: 0.28rem 0.62rem; font-size: 0.76rem; min-height: 30px; box-shadow: none; }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
 
     /* Enzyme Selector Strip */
     .enzyme-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
       gap: 0.6rem;
-      margin-bottom: 1.3rem;
+      margin-bottom: 1.2rem;
     }
 
     .enzyme-btn {
@@ -129,6 +139,147 @@
       background: var(--surface-alt);
       border: 1px solid var(--border);
       font-weight: 600;
+    }
+
+    /* Primer Check (Ensembl) Panel */
+    .blast-panel {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.1rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.25rem;
+    }
+
+    .blast-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .blast-body {
+      margin-top: 0.9rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1.1rem;
+      align-items: start;
+    }
+    .blast-body.collapsed { display: none; }
+
+    .target-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 0.6rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .primer-seq-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.55rem 0.7rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .primer-seq-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.3rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .seq-input {
+      width: 100%;
+      padding: 0.45rem 0.6rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      outline: none;
+    }
+    .seq-input:focus { border-color: var(--accent); }
+
+    .tag-row {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      margin-top: 0.35rem;
+    }
+    .stat-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.1rem 0.42rem;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .stat-tag.hit { color: var(--green); border-color: var(--green); background: var(--green-soft); }
+    .stat-tag.miss { color: var(--amber); border-color: var(--amber); background: var(--amber-soft); }
+
+    .results-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem;
+      min-height: 180px;
+    }
+
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+    .product-card:last-child { margin-bottom: 0; }
+    .product-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+    .product-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.45rem;
+    }
+
+    .size-badge {
+      background: var(--accent);
+      color: #fff;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .amplicon-seq {
+      width: 100%;
+      margin-top: 0.5rem;
+      padding: 0.55rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      resize: vertical;
+      min-height: 76px;
+      max-height: 180px;
+      word-break: break-all;
     }
 
     /* Main Layout */
@@ -175,7 +326,7 @@
     }
     .field label span.hint { color: var(--muted); font-weight: 400; font-size: 0.76rem; }
 
-    input[type="number"], select {
+    input[type="number"], input[type="text"], select {
       width: 100%;
       padding: 0.52rem 0.7rem;
       border-radius: 8px;
@@ -185,7 +336,7 @@
       font-size: 0.95rem;
       outline: none;
     }
-    input[type="number"]:focus, select:focus { border-color: var(--accent); }
+    input[type="number"]:focus, input[type="text"]:focus, select:focus { border-color: var(--accent); }
 
     .seg-group {
       display: flex;
@@ -379,7 +530,7 @@
 
     /* Responsive Breakpoints */
     @media (max-width: 900px) {
-      .workspace { grid-template-columns: 1fr; }
+      .workspace, .blast-body { grid-template-columns: 1fr; }
       .mobile-jump { display: inline-flex; align-items: center; gap: 0.35rem; }
     }
 
@@ -398,13 +549,14 @@
       .enzyme-btn { padding: 0.58rem 0.65rem; border-radius: 10px; }
       .enzyme-name { font-size: 0.8rem; }
       .enzyme-vendor { display: none; }
+      .target-row { grid-template-columns: 1fr; }
 
-      input[type="number"], select {
+      input[type="number"], input[type="text"], select {
         font-size: 16px;
         padding: 0.55rem 0.65rem;
       }
 
-      .panel { padding: 0.9rem; border-radius: 12px; }
+      .panel, .blast-panel { padding: 0.9rem; border-radius: 12px; }
       table { font-size: 0.82rem; }
       th, td { padding: 0.5rem 0.35rem; }
       .dispense-banner { font-size: 0.85rem; padding: 0.75rem 0.85rem; }
@@ -412,7 +564,7 @@
 
     @media print {
       body { background: #fff; color: #000; padding: 0; }
-      .header-actions, .enzyme-grid, .controls-col, .mobile-jump { display: none !important; }
+      .header-actions, .enzyme-grid, .controls-col, .mobile-jump, .blast-panel { display: none !important; }
       .workspace { grid-template-columns: 1fr; }
       .panel { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
     }
@@ -422,8 +574,8 @@
   <div class="container">
     <header id="topSection">
       <div class="brand">
-        <h1>PCR Master Mix &amp; Cycling Calculator</h1>
-        <p>In-house polymerases · Automatic scaling · 2 or 3 primers</p>
+        <h1>PCR Master Mix &amp; Primer Check</h1>
+        <p>In-house polymerases · Automatic scaling · Ensembl gene primer check</p>
       </div>
       <div class="header-actions">
         <button class="btn primary" id="copyBtn">Copy Note</button>
@@ -434,6 +586,73 @@
 
     <!-- Enzyme Selector -->
     <div class="enzyme-grid" id="enzymeGrid"></div>
+
+    <!-- Primer Check Add-in (Option 1: Organism + Gene via Ensembl) -->
+    <section class="blast-panel">
+      <div class="blast-head">
+        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <span style="font-weight:700; font-size:0.95rem;">🔎 Primer Check (Organism + Gene)</span>
+          <span class="pill-mini" id="blastStatusPill">Ensembl REST · Free</span>
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button type="button" class="btn sm" id="loadExampleBtn">Load TP53 Example</button>
+          <button type="button" class="btn sm" id="toggleBlastBtn">Hide</button>
+        </div>
+      </div>
+
+      <div class="blast-body" id="blastBody">
+        <!-- Left: Organism + Gene + Primers -->
+        <div>
+          <div class="target-row">
+            <div>
+              <label style="font-size:0.78rem; font-weight:600; display:block; margin-bottom:0.25rem;">Target Organism</label>
+              <select id="speciesSelect">
+                <option value="homo_sapiens">Human (Homo sapiens)</option>
+                <option value="mus_musculus">Mouse (Mus musculus)</option>
+                <option value="rattus_norvegicus">Rat (Rattus norvegicus)</option>
+                <option value="danio_rerio">Zebrafish (Danio rerio)</option>
+                <option value="gallus_gallus">Chicken (Gallus gallus)</option>
+                <option value="sus_scrofa">Pig (Sus scrofa)</option>
+                <option value="bos_taurus">Cow (Bos taurus)</option>
+                <option value="canis_lupus_familiaris">Dog (Canis familiaris)</option>
+                <option value="xenopus_tropicalis">Frog (Xenopus tropicalis)</option>
+                <option value="drosophila_melanogaster">Fruit fly (D. melanogaster)</option>
+                <option value="caenorhabditis_elegans">Worm (C. elegans)</option>
+                <option value="saccharomyces_cerevisiae">Yeast (S. cerevisiae)</option>
+                <option value="_custom">Other Ensembl species…</option>
+              </select>
+              <input type="text" id="customSpeciesInput" placeholder="e.g. macaca_mulatta" style="display:none; margin-top:0.4rem;" />
+            </div>
+
+            <div>
+              <label style="font-size:0.78rem; font-weight:600; display:block; margin-bottom:0.25rem;">Gene Symbol or ID</label>
+              <input type="text" id="geneInput" placeholder="e.g. TP53, Gapdh, ACTB" />
+            </div>
+          </div>
+
+          <div id="primerSeqInputs"></div>
+
+          <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin-top:0.55rem;">
+            <button type="button" class="btn primary" id="runPrimerCheckBtn" style="flex:1;">Check Primers on Gene</button>
+            <label class="checkbox-row" style="font-size:0.78rem; padding:0;">
+              <input type="checkbox" id="autoFillCalcCheck" checked />
+              <span>Auto-fill bp &amp; Ta</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Right: Product Size + Resulting Sequence -->
+        <div class="results-box" id="blastResults">
+          <div style="color:var(--muted); font-size:0.86rem;">
+            <strong>How to use:</strong><br />
+            1. Choose your organism and type a gene name (e.g. <code>TP53</code> or <code>Gapdh</code>).<br />
+            2. Paste your 5' → 3' primer sequences.<br />
+            3. Click <strong>Check Primers on Gene</strong> to get the exact product size (cDNA &amp; genomic DNA) and copy-paste the resulting amplicon sequence.<br /><br />
+            <em>Tip: Click <strong>Load TP53 Example</strong> above to test it immediately.</em>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <div class="workspace">
       <!-- Left Controls -->
@@ -479,7 +698,7 @@
         <div class="panel">
           <div class="panel-title">
             <span>Primers</span>
-            <button type="button" class="btn" id="resetPrimersBtn" style="padding:0.2rem 0.55rem; font-size:0.75rem; min-height:28px;">Use Kit Default</button>
+            <button type="button" class="btn sm" id="resetPrimersBtn">Use Kit Default</button>
           </div>
 
           <div class="field">
@@ -567,6 +786,9 @@
   <div class="toast" id="toast">Copied to clipboard!</div>
 
   <script>
+    // ============================================================
+    // ENZYMES DATABASE
+    // ============================================================
     const ENZYMES = [
       {
         id: "nzytaq2",
@@ -575,6 +797,7 @@
         badge: "2× Green Mix",
         defaultPrimerFinal: 0.4,
         primerRange: "0.2–0.5 µM",
+        suggestTa: (tmMin) => Math.max(45, Math.round((tmMin - 4) * 2) / 2),
         buildComponents(v) {
           return [
             { name: "Supreme NZYTaq II 2× Green Master Mix", single: v * 0.5, final: "1× (2.5 mM Mg²⁺)" }
@@ -607,6 +830,7 @@
         badge: "2× Colorless",
         defaultPrimerFinal: 0.5,
         primerRange: "0.1–1.0 µM",
+        suggestTa: (tmMin) => Math.max(45, Math.round((tmMin - 4) * 2) / 2),
         buildComponents(v) {
           return [
             { name: "GoTaq® Colorless Master Mix (2×)", single: v * 0.5, final: "1× (1.5 mM Mg²⁺)" }
@@ -638,6 +862,7 @@
         badge: "10× or 2× Mix",
         defaultPrimerFinal: 0.5,
         primerRange: "0.1–1.0 µM",
+        suggestTa: (tmMin) => Math.max(45, Math.round((tmMin - 4) * 2) / 2),
         buildComponents(v, state) {
           if (state.dreamtaqFormat === "2x") {
             return [
@@ -667,8 +892,7 @@
         notes: [
           "Standard DreamTaq (EP0701 / K1081) is non-hot-start: set up on ice (if using DreamTaq Hot Start, room-temp setup is fine).",
           "Buffer provides 2.0 mM MgCl₂ final (slightly higher than standard 1.5 mM Taq buffers).",
-          "Thermo recommends 1 min extension for amplicons up to 2 kb, then 1 min/kb above 2 kb. Leaves 3'-A overhangs (TA-cloning compatible).",
-          "Green formats include loading dyes for direct gel electrophoresis; colorless formats need loading dye."
+          "Thermo recommends 1 min extension for amplicons up to 2 kb, then 1 min/kb above 2 kb. Leaves 3'-A overhangs (TA-cloning compatible)."
         ]
       },
       {
@@ -678,6 +902,7 @@
         badge: "2× Red Mix",
         defaultPrimerFinal: 0.4,
         primerRange: "0.2–0.5 µM",
+        suggestTa: (tmMin) => Math.max(48, Math.round((tmMin - 3) * 2) / 2),
         buildComponents(v) {
           return [
             { name: "MyTaq™ Red Mix (2×)", single: v * 0.5, final: "1×" }
@@ -708,6 +933,7 @@
         badge: "2× Hot-Start",
         defaultPrimerFinal: 0.4,
         primerRange: "0.2–0.5 µM",
+        suggestTa: (tmMin) => Math.max(48, Math.round((tmMin - 3) * 2) / 2),
         buildComponents(v) {
           return [
             { name: "MyTaq™ HS Mix (2×)", single: v * 0.5, final: "1×" }
@@ -738,6 +964,7 @@
         badge: "Standalone + Q",
         defaultPrimerFinal: 0.5,
         primerRange: "0.1–0.5 µM",
+        suggestTa: (tmMin) => Math.max(45, Math.round((tmMin - 4) * 2) / 2),
         buildComponents(v, state) {
           const list = [
             { name: "10× QIAGEN PCR Buffer (or CoralLoad)", single: v * 0.1, final: "1× (1.5 mM Mg²⁺)" }
@@ -773,8 +1000,7 @@
         notes: [
           "Standard QIAGEN Taq is NOT hot-start: prepare master mix and keep tubes on ice.",
           "Cat. 201203 does not include dNTPs—remember to add 10 mM dNTP mix (200 µM final each).",
-          "Use 5× Q-Solution (1× final) for GC-rich or structured templates.",
-          "CoralLoad 10× Buffer enables direct gel loading; standard 10× PCR Buffer requires loading dye."
+          "Use 5× Q-Solution (1× final) for GC-rich or structured templates."
         ]
       },
       {
@@ -784,6 +1010,7 @@
         badge: "Long-Range",
         defaultPrimerFinal: 0.2,
         primerRange: "0.2–1.0 µM",
+        suggestTa: (tmMin, st) => st.takaraMode === "2step" ? 68 : Math.min(68, Math.round((tmMin - 2) * 2) / 2),
         buildComponents(v) {
           return [
             { name: "10× LA PCR Buffer II (Mg²⁺ plus)", single: v * 0.1, final: "1× (2.5 mM Mg²⁺)" },
@@ -826,6 +1053,7 @@
         badge: "HiFi (NEB)",
         defaultPrimerFinal: 0.5,
         primerRange: "0.5 µM std",
+        suggestTa: (tmMin, _st, minLen) => Math.min(72, Math.round((minLen > 20 ? tmMin + 3 : tmMin) * 2) / 2),
         buildComponents(v, state) {
           const list = state.phusionFormat === "2x"
             ? [{ name: "Phusion® High-Fidelity 2× Master Mix (HF/GC)", single: v * 0.5, final: "1× (1.5 mM Mg²⁺)" }]
@@ -866,6 +1094,7 @@
         badge: "HiFi (60 °C)",
         defaultPrimerFinal: 0.5,
         primerRange: "0.5 µM std",
+        suggestTa: () => 60,
         buildComponents(v, state) {
           if (state.superfiFormat === "2x") {
             return [
@@ -904,6 +1133,7 @@
         badge: "Fast / Robust Taq",
         defaultPrimerFinal: 0.5,
         primerRange: "0.1–0.5 µM",
+        suggestTa: (tmMin) => Math.max(48, Math.round((tmMin - 3) * 2) / 2),
         buildComponents(v, state) {
           const isRobust = state.kapa2gVariant === "robust";
           const list = [];
@@ -959,11 +1189,14 @@
         notes: [
           "KAPA2G is an engineered Taq (no proofreading activity); it leaves 3'-A overhangs (compatible with TA cloning).",
           "Roche recommends ≤ 25 µL reaction volumes for KAPA2G (0.5 U enzyme per 25 µL; increase to 1 U for difficult/GC-rich targets).",
-          "KAPA2G Fast uses 1 s extension for <1 kb purified DNA (use 15 s/kb for crude extracts/genotyping or ≥1 kb). KAPA2G Robust tolerates inhibitors and crude samples (use GC Buffer, Enhancer 1, or 5% DMSO for >65% GC)."
+          "KAPA2G Fast uses 1 s extension for <1 kb purified DNA (use 15 s/kb for crude extracts/genotyping or ≥1 kb)."
         ]
       }
     ];
 
+    // ============================================================
+    // STATE
+    // ============================================================
     const state = {
       enzymeId: "nzytaq2",
       rxnVol: 25,
@@ -972,9 +1205,9 @@
       overage: "10%",
       primerCount: 2,
       primers: [
-        { name: "Primer 1 (Fwd)", stock: 10, final: 0.4 },
-        { name: "Primer 2 (Rev)", stock: 10, final: 0.4 },
-        { name: "Primer 3 (Alt)", stock: 10, final: 0.4 }
+        { name: "Primer 1 (Fwd)", stock: 10, final: 0.4, seq: "" },
+        { name: "Primer 2 (Rev)", stock: 10, final: 0.4, seq: "" },
+        { name: "Primer 3 (Alt)", stock: 10, final: 0.4, seq: "" }
       ],
       ampliconBp: 1000,
       customTa: "",
@@ -990,9 +1223,430 @@
       kapa2gVariant: "fast",
       kapa2gFormat: "5x",
       kapa2gEnhancer: false,
-      kapa2gDmso: false
+      kapa2gDmso: false,
+      blastOpen: true,
+      autoFillCalc: true,
+      lastBlastProducts: [],
+      selectedProductIdx: 0
     };
 
+    // ============================================================
+    // DNA / TM / ENSEMBL PRIMER CHECK LOGIC
+    // ============================================================
+    const NN_DH = {
+      AA: -7.9, TT: -7.9, AT: -7.2, TA: -7.2,
+      CA: -8.5, TG: -8.5, GT: -8.4, AC: -8.4,
+      CT: -7.8, AG: -7.8, GA: -8.2, TC: -8.2,
+      CG: -10.6, GC: -9.8, GG: -8.0, CC: -8.0
+    };
+    const NN_DS = {
+      AA: -22.2, TT: -22.2, AT: -20.4, TA: -21.3,
+      CA: -22.7, TG: -22.7, GT: -22.4, AC: -22.4,
+      CT: -21.0, AG: -21.0, GA: -22.2, TC: -22.2,
+      CG: -27.2, GC: -24.4, GG: -19.9, CC: -19.9
+    };
+
+    function cleanDna(s) {
+      return String(s || "").toUpperCase().replace(/[^ATCG]/g, "");
+    }
+
+    function revComp(seq) {
+      const m = { A: "T", T: "A", C: "G", G: "C" };
+      let out = "";
+      for (let i = seq.length - 1; i >= 0; i--) out += m[seq[i]] || "N";
+      return out;
+    }
+
+    function calcGc(seq) {
+      if (!seq.length) return 0;
+      return Math.round(((seq.match(/[GC]/g) || []).length / seq.length) * 100);
+    }
+
+    // Nearest-Neighbor Tm (SantaLucia 1998) at 50 mM Na+ / 1.5 mM Mg2+ eq
+    function calcTm(rawSeq) {
+      const seq = cleanDna(rawSeq);
+      if (seq.length < 6) return null;
+      if (seq.length < 14) {
+        const at = (seq.match(/[AT]/g) || []).length;
+        const gc = (seq.match(/[GC]/g) || []).length;
+        return +(2 * at + 4 * gc).toFixed(1);
+      }
+      let dH = 0, dS = 0;
+      for (let i = 0; i < seq.length - 1; i++) {
+        const pair = seq.slice(i, i + 2);
+        dH += NN_DH[pair] ?? -8.0;
+        dS += NN_DS[pair] ?? -22.0;
+      }
+      const first = seq[0], last = seq[seq.length - 1];
+      if (first === "G" || first === "C") { dH += 0.1; dS += -2.8; } else { dH += 2.3; dS += 4.1; }
+      if (last === "G" || last === "C") { dH += 0.1; dS += -2.8; } else { dH += 2.3; dS += 4.1; }
+      const isSelfComp = seq === revComp(seq);
+      if (isSelfComp) dS += -1.4;
+
+      const naEq = 0.05 + 3.3 * Math.sqrt(0.0015);
+      const dSSalt = dS + 0.368 * (seq.length - 1) * Math.log(naEq);
+      const R = 1.9872;
+      const denom = dSSalt + R * Math.log(isSelfComp ? 500e-9 : 125e-9);
+      return +((dH * 1000) / denom - 273.15).toFixed(1);
+    }
+
+    // Finds primer hits on target sequence; supports 5' overhangs (3' anchor >= 15 bp)
+    function findBindingsOnTarget(targetSeq, primerSeq) {
+      const pSeq = cleanDna(primerSeq);
+      if (pSeq.length < 10 || !targetSeq) return [];
+      const minAnchor = Math.min(15, pSeq.length);
+
+      for (let anchorLen = pSeq.length; anchorLen >= minAnchor; anchorLen--) {
+        const anchor = pSeq.slice(pSeq.length - anchorLen);
+        const tailSeq = pSeq.slice(0, pSeq.length - anchorLen);
+        const anchorRC = revComp(anchor);
+        const hits = [];
+
+        let idx = targetSeq.indexOf(anchor);
+        while (idx !== -1) {
+          hits.push({
+            strand: "+",
+            start0: idx,
+            end0: idx + anchorLen - 1,
+            bindLen: anchorLen,
+            tailSeq,
+            bindTm: calcTm(anchor)
+          });
+          idx = targetSeq.indexOf(anchor, idx + 1);
+        }
+
+        idx = targetSeq.indexOf(anchorRC);
+        while (idx !== -1) {
+          hits.push({
+            strand: "-",
+            start0: idx,
+            end0: idx + anchorLen - 1,
+            bindLen: anchorLen,
+            tailSeq,
+            bindTm: calcTm(anchor)
+          });
+          idx = targetSeq.indexOf(anchorRC, idx + 1);
+        }
+
+        if (hits.length > 0) return hits;
+      }
+      return [];
+    }
+
+    function simulateProductsOnSeq(targetSeq, primerObjs, sourceLabel, metaInfo) {
+      const perPrimerHits = primerObjs.map((p, idx) => ({
+        idx,
+        label: `P${idx + 1}`,
+        name: p.name,
+        hits: findBindingsOnTarget(targetSeq, p.seq)
+      }));
+
+      const products = [];
+      const seen = new Set();
+
+      for (const pF of perPrimerHits) {
+        for (const hF of pF.hits.filter(h => h.strand === "+")) {
+          for (const pR of perPrimerHits) {
+            for (const hR of pR.hits.filter(h => h.strand === "-")) {
+              if (hR.end0 < hF.start0) continue;
+              const coreLen = hR.end0 - hF.start0 + 1;
+              if (coreLen < 35 || coreLen > 15000) continue;
+              const key = `${hF.start0}_${hR.end0}_${hF.tailSeq}_${hR.tailSeq}`;
+              if (seen.has(key)) continue;
+              seen.add(key);
+
+              const seq = hF.tailSeq + targetSeq.slice(hF.start0, hR.end0 + 1) + revComp(hR.tailSeq);
+              products.push({
+                sourceLabel,
+                metaInfo,
+                pairLabel: `${pF.label} + ${pR.label}`,
+                fwdName: pF.name,
+                revName: pR.name,
+                size: seq.length,
+                seq,
+                startPos: hF.start0 + 1,
+                endPos: hR.end0 + 1,
+                minBindTm: Math.min(hF.bindTm || 55, hR.bindTm || 55),
+                minBindLen: Math.min(hF.bindLen, hR.bindLen),
+                hasTail: hF.tailSeq.length > 0 || hR.tailSeq.length > 0
+              });
+            }
+          }
+        }
+      }
+      return { perPrimerHits, products };
+    }
+
+    function renderPrimerSeqInputs() {
+      const box = document.getElementById("primerSeqInputs");
+      box.innerHTML = "";
+      for (let i = 0; i < state.primerCount; i++) {
+        const p = state.primers[i];
+        const clean = cleanDna(p.seq);
+        const tm = calcTm(clean);
+        const gc = calcGc(clean);
+
+        const div = document.createElement("div");
+        div.className = "primer-seq-box";
+        div.innerHTML = `
+          <div class="primer-seq-top">
+            <span>P${i + 1}: ${p.name}</span>
+            <span style="color:var(--muted); font-weight:500;">${clean.length} nt · GC ${gc}% · Tm ${tm ?? "—"} °C</span>
+          </div>
+          <input type="text" class="seq-input blast-seq-inp" data-idx="${i}" value="${p.seq}" placeholder="Paste 5' → 3' primer sequence…" />
+        `;
+        box.appendChild(div);
+      }
+
+      box.querySelectorAll(".blast-seq-inp").forEach(inp => {
+        inp.addEventListener("input", (ev) => {
+          const i = parseInt(ev.target.dataset.idx, 10);
+          state.primers[i].seq = cleanDna(ev.target.value);
+          const clean = state.primers[i].seq;
+          const metaSpan = ev.target.parentElement.querySelector(".primer-seq-top span:last-child");
+          if (metaSpan) {
+            metaSpan.textContent = `${clean.length} nt · GC ${calcGc(clean)}% · Tm ${calcTm(clean) ?? "—"} °C`;
+          }
+        });
+      });
+    }
+
+    async function runEnsemblPrimerCheck() {
+      const spSel = document.getElementById("speciesSelect").value;
+      const species = (spSel === "_custom"
+        ? document.getElementById("customSpeciesInput").value.trim().toLowerCase().replace(/\s+/g, "_")
+        : spSel);
+      const geneRaw = document.getElementById("geneInput").value.trim();
+      const activePrimers = state.primers.slice(0, state.primerCount);
+      const validPrimers = activePrimers.filter(p => cleanDna(p.seq).length >= 10);
+
+      const resBox = document.getElementById("blastResults");
+      const btn = document.getElementById("runPrimerCheckBtn");
+      const pill = document.getElementById("blastStatusPill");
+
+      if (!species) {
+        resBox.innerHTML = `<div class="alert warn">Please enter an Ensembl species name (e.g. <code>mus_musculus</code>).</div>`;
+        return;
+      }
+      if (!geneRaw) {
+        resBox.innerHTML = `<div class="alert warn">Please enter a gene symbol (e.g. <code>TP53</code>) or Ensembl ID.</div>`;
+        return;
+      }
+      if (validPrimers.length < 2) {
+        resBox.innerHTML = `<div class="alert warn">Please enter at least 2 primer sequences (≥ 10 bases each).</div>`;
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Searching Ensembl…";
+      pill.textContent = "Fetching…";
+      resBox.innerHTML = `<div style="color:var(--muted); font-size:0.86rem;">Querying Ensembl for <strong>${geneRaw}</strong> in <em>${species.replace(/_/g, " ")}</em>…</div>`;
+
+      try {
+        const isEnsemblId = /^ENS[A-Z]*[GT]\d+/i.test(geneRaw);
+        const lookupUrl = isEnsemblId
+          ? `https://rest.ensembl.org/lookup/id/${encodeURIComponent(geneRaw)}?expand=1&content-type=application/json`
+          : `https://rest.ensembl.org/lookup/symbol/${encodeURIComponent(species)}/${encodeURIComponent(geneRaw)}?expand=1&content-type=application/json`;
+
+        const lookupRes = await fetch(lookupUrl);
+        if (!lookupRes.ok) {
+          if (lookupRes.status === 404 || lookupRes.status === 400) {
+            throw new Error(`Gene "${geneRaw}" was not found in "${species}" on Ensembl. Check the spelling or try an Ensembl ID (e.g. ENSG...).`);
+          }
+          throw new Error(`Ensembl returned HTTP ${lookupRes.status}.`);
+        }
+        const geneData = await lookupRes.json();
+
+        const isTranscriptOnly = geneData.object_type === "Transcript";
+        const transcripts = isTranscriptOnly ? [geneData] : (geneData.Transcript || []);
+        const canonTx = transcripts.find(t => t.is_canonical === 1) || transcripts[0];
+
+        const geneSpan = (geneData.end && geneData.start) ? (geneData.end - geneData.start + 1) : 0;
+        const fetchGenomic = geneSpan > 0 && geneSpan <= 1500000;
+
+        const cdnaUrl = isTranscriptOnly
+          ? `https://rest.ensembl.org/sequence/id/${encodeURIComponent(geneData.id)}?type=cdna&content-type=application/json`
+          : `https://rest.ensembl.org/sequence/id/${encodeURIComponent(geneData.id)}?type=cdna&multiple_transcripts=1&content-type=application/json`;
+
+        const genomicUrl = `https://rest.ensembl.org/sequence/id/${encodeURIComponent(geneData.id)}?type=genomic&expand_5prime=500&expand_3prime=500&content-type=application/json`;
+
+        const [cdnaRes, genRes] = await Promise.all([
+          fetch(cdnaUrl),
+          fetchGenomic ? fetch(genomicUrl).catch(() => null) : Promise.resolve(null)
+        ]);
+
+        let cdnaList = [];
+        if (cdnaRes && cdnaRes.ok) {
+          const rawCdna = await cdnaRes.json();
+          cdnaList = Array.isArray(rawCdna) ? rawCdna : (rawCdna && rawCdna.seq ? [rawCdna] : []);
+        }
+
+        let genomicObj = null;
+        if (genRes && genRes.ok) {
+          genomicObj = await genRes.json();
+        }
+
+        // Order cDNA transcripts so canonical comes first
+        cdnaList.sort((a, b) => {
+          const aCan = canonTx && a.id === canonTx.id ? -1 : 0;
+          const bCan = canonTx && b.id === canonTx.id ? -1 : 0;
+          return aCan - bCan;
+        });
+
+        const allProducts = [];
+        const seenCdnaSignatures = new Map();
+
+        // Check cDNA transcripts and group identical products across splice variants
+        for (const tx of cdnaList) {
+          const seq = cleanDna(tx.seq);
+          const { products } = simulateProductsOnSeq(seq, activePrimers, "cDNA / mRNA", tx.id);
+          for (const p of products) {
+            const sig = `${p.pairLabel}_${p.size}_${p.seq}`;
+            if (seenCdnaSignatures.has(sig)) {
+              seenCdnaSignatures.get(sig).transcripts.push(tx.id);
+            } else {
+              p.transcripts = [tx.id];
+              p.isCanonical = Boolean(canonTx && tx.id === canonTx.id);
+              seenCdnaSignatures.set(sig, p);
+              allProducts.push(p);
+            }
+          }
+        }
+
+        // Check genomic DNA
+        if (genomicObj && genomicObj.seq) {
+          const gSeq = cleanDna(genomicObj.seq);
+          const loc = `chr${geneData.seq_region_name}:${geneData.start}..${geneData.end} (${geneData.strand === 1 ? "+" : "−"})`;
+          const { products } = simulateProductsOnSeq(gSeq, activePrimers, "Genomic DNA", loc);
+          for (const p of products) {
+            p.transcripts = [];
+            allProducts.push(p);
+          }
+        }
+
+        state.lastBlastProducts = allProducts;
+        state.selectedProductIdx = 0;
+
+        const geneTitle = `${geneData.display_name || geneRaw} (${geneData.id})`;
+        const locStr = geneData.seq_region_name ? `chr${geneData.seq_region_name}:${geneData.start.toLocaleString()}–${geneData.end.toLocaleString()}` : "";
+        pill.textContent = `${geneData.display_name || geneRaw} · ${allProducts.length} hit(s)`;
+
+        if (allProducts.length === 0) {
+          resBox.innerHTML = `
+            <div style="margin-bottom:0.6rem; font-size:0.84rem;">
+              <strong>${geneTitle}</strong> <span style="color:var(--muted);">${locStr}</span>
+            </div>
+            <div class="alert warn" style="margin-bottom:0;">
+              No PCR product was found on <strong>${geneData.display_name || geneRaw}</strong> with these primers.<br />
+              <span style="font-size:0.78rem;">Check that one primer is Forward (sense) and one is Reverse (antisense, 5'→3'), and that they have no mismatches at the 3' end.</span>
+            </div>
+          `;
+        } else {
+          renderBlastProducts(geneTitle, locStr, fetchGenomic);
+          if (state.autoFillCalc) {
+            applyProductToCalculator(allProducts[0]);
+          }
+        }
+      } catch (err) {
+        pill.textContent = "Error";
+        resBox.innerHTML = `<div class="alert error" style="margin-bottom:0;">${err.message}<br><span style="font-size:0.78rem;">(Requires an internet connection to query Ensembl.)</span></div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Check Primers on Gene";
+      }
+    }
+
+    function renderBlastProducts(geneTitle, locStr, checkedGenomic) {
+      const resBox = document.getElementById("blastResults");
+      const enz = getEnzyme();
+      const products = state.lastBlastProducts;
+
+      let html = `
+        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.65rem;">
+          <div style="font-size:0.85rem;"><strong>${geneTitle}</strong> <span style="color:var(--muted); font-size:0.78rem;">${locStr}</span></div>
+          ${!checkedGenomic ? `<span class="stat-tag">gDNA &gt;1.5 Mb (cDNA checked)</span>` : ""}
+        </div>
+      `;
+
+      products.forEach((p, idx) => {
+        const sugTa = enz.suggestTa(p.minBindTm, state, p.minBindLen);
+        const txText = p.transcripts.length
+          ? `${p.transcripts[0]}${p.transcripts.length > 1 ? ` + ${p.transcripts.length - 1} isoform(s)` : ""}`
+          : p.metaInfo;
+        const selClass = idx === state.selectedProductIdx ? "selected" : "";
+
+        html += `
+          <div class="product-card ${selClass}">
+            <div class="product-top">
+              <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+                <span class="size-badge">${p.size} bp</span>
+                <strong style="font-size:0.84rem;">${p.sourceLabel}</strong>
+                <span style="font-size:0.76rem; color:var(--muted);">(${p.pairLabel})</span>
+              </div>
+              <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                <button type="button" class="btn sm use-prod-btn" data-idx="${idx}">Use ${p.size} bp</button>
+                <button type="button" class="btn sm copy-seq-btn" data-idx="${idx}">Copy Seq</button>
+                <button type="button" class="btn sm copy-fasta-btn" data-idx="${idx}">Copy FASTA</button>
+              </div>
+            </div>
+            <div class="tag-row">
+              <span class="stat-tag hit">Rec. Ta: ${sugTa} °C (${enz.name.split(" ")[0]})</span>
+              <span class="stat-tag">${txText}</span>
+              ${p.hasTail ? `<span class="stat-tag">Includes 5' primer tail</span>` : ""}
+            </div>
+            <textarea class="amplicon-seq" readonly onclick="this.select()">${p.seq}</textarea>
+          </div>
+        `;
+      });
+
+      resBox.innerHTML = html;
+
+      resBox.querySelectorAll(".use-prod-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          const i = parseInt(b.dataset.idx, 10);
+          state.selectedProductIdx = i;
+          applyProductToCalculator(products[i]);
+          renderBlastProducts(geneTitle, locStr, checkedGenomic);
+          showToast(`Updated calculator: ${products[i].size} bp`);
+        });
+      });
+
+      resBox.querySelectorAll(".copy-seq-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          const i = parseInt(b.dataset.idx, 10);
+          navigator.clipboard.writeText(products[i].seq).then(() => {
+            showToast(`Copied ${products[i].size} bp sequence!`);
+          });
+        });
+      });
+
+      resBox.querySelectorAll(".copy-fasta-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          const i = parseInt(b.dataset.idx, 10);
+          const p = products[i];
+          const wrapped = p.seq.match(/.{1,70}/g).join("\n");
+          const fasta = `>${geneTitle.replace(/\s+/g, "_")}_${p.sourceLabel.replace(/\s+/g, "_")}_${p.size}bp\n${wrapped}`;
+          navigator.clipboard.writeText(fasta).then(() => {
+            showToast("Copied FASTA sequence!");
+          });
+        });
+      });
+    }
+
+    function applyProductToCalculator(p) {
+      if (!p) return;
+      const enz = getEnzyme();
+      const sugTa = enz.suggestTa(p.minBindTm, state, p.minBindLen);
+      state.ampliconBp = p.size;
+      state.customTa = String(sugTa);
+      document.getElementById("ampliconBp").value = state.ampliconBp;
+      document.getElementById("customTa").value = state.customTa;
+      calculate();
+    }
+
+    // ============================================================
+    // CALCULATOR FUNCTIONS
+    // ============================================================
     function formatSec(sec) {
       if (sec < 60) return `${sec} s`;
       const m = Math.floor(sec / 60);
@@ -1050,7 +1704,11 @@
           renderEnzymeGrid();
           renderEnzymeOptions();
           renderPrimers();
-          calculate();
+          if (state.lastBlastProducts.length > 0 && state.autoFillCalc) {
+            applyProductToCalculator(state.lastBlastProducts[state.selectedProductIdx]);
+          } else {
+            calculate();
+          }
         });
         grid.appendChild(btn);
       });
@@ -1386,7 +2044,44 @@
       document.getElementById("enzymeNotes").innerHTML = enz.notes.map(n => `<li>${n}</li>`).join("");
     }
 
-    // Event wiring
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    // ============================================================
+    // EVENT WIRING
+    // ============================================================
+    document.getElementById("speciesSelect").addEventListener("change", (e) => {
+      document.getElementById("customSpeciesInput").style.display =
+        e.target.value === "_custom" ? "block" : "none";
+    });
+
+    document.getElementById("toggleBlastBtn").addEventListener("click", () => {
+      state.blastOpen = !state.blastOpen;
+      document.getElementById("blastBody").classList.toggle("collapsed", !state.blastOpen);
+      document.getElementById("toggleBlastBtn").textContent = state.blastOpen ? "Hide" : "Show";
+    });
+
+    document.getElementById("autoFillCalcCheck").addEventListener("change", (e) => {
+      state.autoFillCalc = e.target.checked;
+    });
+
+    document.getElementById("loadExampleBtn").addEventListener("click", () => {
+      document.getElementById("speciesSelect").value = "homo_sapiens";
+      document.getElementById("customSpeciesInput").style.display = "none";
+      document.getElementById("geneInput").value = "TP53";
+      state.primers[0].seq = "CAGCACATGACGGAGGTTGT";
+      state.primers[1].seq = "TCATCCAAATACTCCACACGC";
+      renderPrimerSeqInputs();
+      showToast("TP53 example loaded — click 'Check Primers on Gene'");
+    });
+
+    document.getElementById("runPrimerCheckBtn").addEventListener("click", runEnsemblPrimerCheck);
+
     document.querySelectorAll("#volPresets .seg-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#volPresets .seg-btn").forEach(b => b.classList.remove("active"));
@@ -1430,6 +2125,7 @@
         btn.classList.add("active");
         state.primerCount = parseInt(btn.dataset.pc, 10);
         renderPrimers();
+        renderPrimerSeqInputs();
         calculate();
       });
     });
@@ -1489,11 +2185,7 @@
         ...cyc
       ].join("\n");
 
-      navigator.clipboard.writeText(text).then(() => {
-        const toast = document.getElementById("toast");
-        toast.classList.add("show");
-        setTimeout(() => toast.classList.remove("show"), 2000);
-      });
+      navigator.clipboard.writeText(text).then(() => showToast("Copied to clipboard!"));
     });
 
     document.getElementById("printBtn").addEventListener("click", () => window.print());
@@ -1519,6 +2211,7 @@
     renderEnzymeGrid();
     renderEnzymeOptions();
     renderPrimers();
+    renderPrimerSeqInputs();
     calculate();
     updateJumpBtn();
   </script>
